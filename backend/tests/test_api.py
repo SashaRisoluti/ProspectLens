@@ -125,6 +125,9 @@ def test_search_by_lens(ids: dict[str, int], cfg: SportConfig) -> None:
     levels = [i["level"] for i in by_level if i["level"] is not None]
     assert levels == sorted(levels, reverse=True)
     assert c.get("/api/search", params={"sort": "drop table"}).status_code == 422
+    promo = c.get("/api/search", params={"sort": "promotion"}).json()["items"]
+    probs = [i["promotion_prob"] for i in promo if i["promotion_prob"] is not None]
+    assert probs == sorted(probs, reverse=True) and all(0 <= p <= 1 for p in probs)
 
 
 def test_custom_lens(ids: dict[str, int]) -> None:
@@ -220,3 +223,5 @@ def test_config(ids: dict[str, int]) -> None:
     assert all(mt["description_it"] for mt in cfg["metrics"])
     assert set(cfg["reliability_levels"]) == {"high", "medium", "low"}
     assert cfg["glossary"] and cfg["competitions"] and cfg["seasons"]
+    assert cfg["data_mode"] == "demo" and cfg["data_sources"] == ["mock"]
+    assert "FB" in cfg["positions"]

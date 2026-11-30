@@ -323,6 +323,13 @@ export interface components {
             age: components["schemas"]["AgeConfig"];
             /** Competitions */
             competitions: components["schemas"]["CompetitionOut"][];
+            /**
+             * Data Mode
+             * @enum {string}
+             */
+            data_mode: "demo" | "real";
+            /** Data Sources */
+            data_sources: string[];
             /** Data Types */
             data_types: components["schemas"]["NamedCode"][];
             /** Glossary */
@@ -331,6 +338,8 @@ export interface components {
             goals: components["schemas"]["Goal"][];
             /** Metrics */
             metrics: components["schemas"]["Metric"][];
+            /** Positions */
+            positions: string[];
             /** Reliability Levels */
             reliability_levels: {
                 [key: string]: components["schemas"]["HelpText"];
@@ -571,6 +580,8 @@ export interface components {
             player_id: number;
             /** Position */
             position: string;
+            /** Promotion Prob */
+            promotion_prob: number | null;
             /** Reliability */
             reliability: string;
             /** Score */

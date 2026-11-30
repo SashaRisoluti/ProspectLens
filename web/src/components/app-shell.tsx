@@ -1,6 +1,6 @@
 "use client";
 
-import { GitCompareArrows, HelpCircle, List, LogOut, Search } from "lucide-react";
+import { Database, GitCompareArrows, HelpCircle, List, LogOut, Search } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
@@ -24,7 +24,8 @@ const NAV = [
 function Header() {
   const t = useTranslations("nav");
   const path = usePathname();
-  const { me } = useSession();
+  const { me, config } = useSession();
+  const real = config.data_mode === "real";
   const dark = usePref("pl-theme") === "dark";
   const compact = usePref("pl-density") === "compact";
   const tour = useTour();
@@ -54,6 +55,16 @@ function Header() {
           })}
         </nav>
         <div className="ml-auto flex flex-wrap items-center gap-3 text-sm">
+          <span
+            title={t(real ? "data_real_hint" : "data_demo_hint")}
+            className={cn(
+              "inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-medium",
+              real ? "border-accent text-accent" : "border-border text-muted",
+            )}
+          >
+            <Database aria-hidden className="h-3.5 w-3.5" />
+            {real ? t("data_real", { sources: config.data_sources.filter((s) => s !== "mock").join(", ") }) : t("data_demo")}
+          </span>
           <label className="inline-flex items-center gap-1.5 text-muted">
             <input type="checkbox" checked={dark} onChange={(e) => writePref("pl-theme", e.target.checked ? "dark" : "")} />
             {t("theme")}

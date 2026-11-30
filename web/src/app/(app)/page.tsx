@@ -96,10 +96,11 @@ function CustomCard() {
 }
 
 const QUICK = [
-  { key: "fullbacks_d", level: 4, query: "goal=growth&position=FB&age_max=21&competition_level=4" },
-  { key: "forwards_c", level: 3, query: "goal=growth&macro=FW&age_max=23&competition_level=3" },
-  { key: "impact_b", level: 2, query: "goal=impact&competition_level=2&min_minutes=900" },
-  { key: "steady_df", level: null, query: "goal=longevity&macro=DF&age_max=25" },
+  { key: "fullbacks_d", level: 4, position: "FB", query: "goal=growth&position=FB&age_max=21&competition_level=4" },
+  { key: "promo_c", level: 3, position: null, query: "goal=growth&sort=promotion&age_max=23&competition_level=3" },
+  { key: "forwards_c", level: 3, position: null, query: "goal=growth&macro=FW&age_max=23&competition_level=3" },
+  { key: "impact_b", level: 2, position: null, query: "goal=impact&competition_level=2&min_minutes=900" },
+  { key: "steady_df", level: null, position: null, query: "goal=longevity&macro=DF&age_max=25" },
 ] as const;
 
 export default function HomePage() {
@@ -134,7 +135,7 @@ export default function HomePage() {
           {t("quick_title")}
         </h2>
         <ul className="mt-3 flex flex-wrap gap-2">
-          {QUICK.filter((q) => q.level == null || levels.has(q.level)).map((q) => (
+          {QUICK.filter((q) => (q.level == null || levels.has(q.level)) && (q.position == null || config.positions.includes(q.position))).map((q) => (
             <li key={q.key}>
               <Link href={`/cerca?${q.query}`} className="inline-flex rounded-full border border-border bg-surface px-4 py-2 text-sm hover:bg-surface-2">
                 {tq(q.key)}

@@ -70,6 +70,21 @@
             "title": "Competitions",
             "type": "array"
           },
+          "data_mode": {
+            "enum": [
+              "demo",
+              "real"
+            ],
+            "title": "Data Mode",
+            "type": "string"
+          },
+          "data_sources": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Data Sources",
+            "type": "array"
+          },
           "data_types": {
             "items": {
               "$ref": "#/components/schemas/NamedCode"
@@ -96,6 +111,13 @@
               "$ref": "#/components/schemas/Metric"
             },
             "title": "Metrics",
+            "type": "array"
+          },
+          "positions": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Positions",
             "type": "array"
           },
           "reliability_levels": {
@@ -136,7 +158,10 @@
           "reliability_levels",
           "glossary",
           "competitions",
-          "seasons"
+          "seasons",
+          "positions",
+          "data_mode",
+          "data_sources"
         ],
         "title": "ConfigOut",
         "type": "object"
@@ -848,6 +873,17 @@
             "title": "Position",
             "type": "string"
           },
+          "promotion_prob": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Promotion Prob"
+          },
           "reliability": {
             "title": "Reliability",
             "type": "string"
@@ -936,6 +972,7 @@
           "minutes",
           "level",
           "talent_index",
+          "promotion_prob",
           "reliability",
           "seasons_observed",
           "lenses",

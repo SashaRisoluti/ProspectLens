@@ -18,6 +18,7 @@ from prospectlens.config import SportConfig
 from prospectlens.db import models as m
 from prospectlens.engine.basics import add_metrics, ecdf_pct, metric_payload
 from prospectlens.engine.context import (
+    AgeCurves,
     add_age_context,
     default_growth,
     estimate_league_strength,
@@ -25,6 +26,7 @@ from prospectlens.engine.context import (
 )
 from prospectlens.engine.impact import REQUIRED, impact_by_team
 from prospectlens.engine.lenses import growth_lens, longevity_lens
+from prospectlens.engine.promotion import promotion_probabilities
 
 log = logging.getLogger(__name__)
 ENGINE_VERSION = "engine-0.1"
@@ -194,6 +196,32 @@ def compute(session: Session, sport_id: int, cfg: SportConfig) -> dict[str, int]
     if rows.empty:
         log.warning("nessuna statistica da elaborare")
         return {}
+    admin_q = select(m.LeagueStrength.competition_id, m.LeagueStrength.coefficient).where(
+        m.LeagueStrength.source == "admin"
+    )
+    admin = {int(c): float(v) for c, v in session.execute(admin_q).all()}
+    rows, ps, strength, curves = score_seasons(rows, cfg, admin)
+    log.info(
+        "Livello calcolato per %d giocatori-stagione; curve d'età: %s",
+        ps["level"].notna().sum(),
+        curves.describe(),
+    )
+    ps["promotion_prob"] = promotion_probabilities(ps, cfg)
+
+    goal_rows = [
+        _score_growth(ps, curves, cfg),
+        _score_impact(session, ps, rows, cfg),
+        _score_longevity(ps, cfg),
+    ]
+    _persist(session, rows, ps, strength, admin, goal_rows, cfg)
+    return {"player_seasons": len(ps), "goal_scores": sum(len(g) for g in goal_rows)}
+
+
+def score_seasons(
+    rows: pd.DataFrame, cfg: SportConfig, admin: dict[int, float]
+) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame, AgeCurves]:
+    """Metriche, forza delle leghe, Livello, curve d'età e Indice talento, solo in memoria.
+    Usa soltanto le righe ricevute: il backtest la chiama con le stagioni fino a t."""
     rows = add_age_context(add_metrics(rows, cfg))
 
     # forza delle leghe (coefficienti fissati dall'amministratore restano fissi)
@@ -206,10 +234,6 @@ def compute(session: Session, sport_id: int, cfg: SportConfig) -> dict[str, int]
         cfg,
         lambda macro, age: float(default_growth(cfg.age_curves[macro], np.asarray(age))),
     )
-    admin_q = select(m.LeagueStrength.competition_id, m.LeagueStrength.coefficient).where(
-        m.LeagueStrength.source == "admin"
-    )
-    admin = {int(c): float(v) for c, v in session.execute(admin_q).all()}
     strength["coefficient"] = [
         admin.get(c, v)
         for c, v in zip(strength["competition_id"], strength["coefficient"], strict=True)
@@ -229,19 +253,7 @@ def compute(session: Session, sport_id: int, cfg: SportConfig) -> dict[str, int]
     ps["talent_index"] = pct_by_group(ps, "talent_resid", ps["valid"] & ps["talent_resid"].notna())[
         "talent_resid"
     ]
-    log.info(
-        "Livello calcolato per %d giocatori-stagione; curve d'età: %s",
-        ps["level"].notna().sum(),
-        curves.describe(),
-    )
-
-    goal_rows = [
-        _score_growth(ps, curves, cfg),
-        _score_impact(session, ps, rows, cfg),
-        _score_longevity(ps, cfg),
-    ]
-    _persist(session, rows, ps, strength, admin, goal_rows, cfg)
-    return {"player_seasons": len(ps), "goal_scores": sum(len(g) for g in goal_rows)}
+    return rows, ps, strength, curves
 
 
 # --------------------------------------------------------------------------- lenti
@@ -460,7 +472,7 @@ def _persist(
                     "season_id": r.season_id,
                     "level": r.level,
                     "talent_index": r.talent_index,
-                    "promotion_prob": None,
+                    "promotion_prob": r.promotion_prob,
                     "reliability": level_rel[(r.player_id, r.season_id)],
                     "components": {
                         "macro": r.macro,

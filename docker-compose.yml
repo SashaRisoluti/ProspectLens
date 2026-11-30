@@ -23,7 +23,8 @@ services:
       context: .
       dockerfile: backend/Dockerfile
     environment:
-      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
+      # API_DB vuoto = database demo (dati mock); <POSTGRES_DB>_real = dati reali
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${API_DB:-${POSTGRES_DB}}
       APP_MODE: ${APP_MODE:-dev}
       COOKIE_SECURE: ${COOKIE_SECURE:-true}
       API_FOOTBALL_KEY: ${API_FOOTBALL_KEY:-}

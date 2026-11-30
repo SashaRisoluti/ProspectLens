@@ -359,3 +359,22 @@ def test_impact_ignores_matches_without_lineups(cfg: SportConfig) -> None:
     base, with_extra = run(False), run(True)
     for col in ("onoff_ppm_raw", "off_minutes", "on_minutes"):
         assert with_extra.loc[11, col] == base.loc[11, col], col
+
+
+def test_promotion_labels() -> None:
+    from prospectlens.engine.promotion import promotion_labels
+
+    ps = pd.DataFrame(
+        [
+            # giocatore, anno, livello
+            (1, 2022, 3), (1, 2023, 2),  # sale: 1
+            (2, 2022, 3), (2, 2023, 3),  # resta: 0
+            (3, 2022, 3),  # sparisce: non osservabile
+            (4, 2022, 2), (4, 2023, 2),  # Serie B senza Serie A nei dati: non osservabile
+            (5, 2023, 3),  # ultima stagione: non osservabile
+        ],
+        columns=["player_id", "season_year", "comp_level"],
+    )  # fmt: skip
+    y = promotion_labels(ps)
+    assert y.iloc[0] == 1.0 and y.iloc[2] == 0.0
+    assert y.iloc[[1, 3, 4, 5, 6, 7]].isna().all()

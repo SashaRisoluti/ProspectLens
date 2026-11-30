@@ -48,6 +48,7 @@ _COLS = [
     "minutes",
     "level",
     "talent_index",
+    "promotion_prob",
     "reliability",
     "level_pct",
     "minutes_share",
@@ -89,6 +90,7 @@ class PlayerRow(BaseModel):
     minutes: int | None
     level: float | None
     talent_index: float | None
+    promotion_prob: float | None  # salto di categoria, 0-1; None dove non stimabile
     reliability: str
     seasons_observed: int | None
     lenses: dict[str, LensScore]
@@ -126,6 +128,7 @@ def _row(r: Any, score: float | None) -> PlayerRow:
         minutes=r.minutes,
         level=r.level,
         talent_index=r.talent_index,
+        promotion_prob=r.promotion_prob,
         reliability=r.reliability,
         seasons_observed=r.seasons_observed,
         lenses={
@@ -160,7 +163,7 @@ def _custom_score(weights: dict[str, int]) -> ColumnElement[Any]:
     return num / func.nullif(den, 0)
 
 
-SORTS = {"score", "level", "talent_index", "age", "minutes", "name"}
+SORTS = {"score", "level", "talent_index", "promotion", "age", "minutes", "name"}
 
 
 @router.get("/search")
@@ -239,6 +242,7 @@ def search(
         "score": score,
         "level": ps.c.level,
         "talent_index": ps.c.talent_index,
+        "promotion": ps.c.promotion_prob,
         "age": ps.c.age,
         "minutes": ps.c.minutes,
         "name": ps.c.search_name,

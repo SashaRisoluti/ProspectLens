@@ -12,7 +12,11 @@
     "tour": "Rivedi il tour",
     "theme": "Tema scuro",
     "density": "Tabelle compatte",
-    "main": "Navigazione principale"
+    "main": "Navigazione principale",
+    "data_demo": "Dati demo",
+    "data_demo_hint": "Dati di prova generati: servono a provare la piattaforma, non sono giocatori veri.",
+    "data_real": "Dati reali · {sources}",
+    "data_real_hint": "Dati del fornitore, solo per uso interno del club: non mostrarli a terzi."
   },
   "login": {
     "title": "Accedi",
@@ -38,7 +42,8 @@
     "fullbacks_d": "Terzini under 21 in crescita in Serie D",
     "forwards_c": "Attaccanti under 23 in Serie C",
     "impact_b": "Chi fa vincere in Serie B",
-    "steady_df": "Difensori costanti under 25"
+    "steady_df": "Difensori costanti under 25",
+    "promo_c": "Under 23 pronti a lasciare la Serie C"
   },
   "search": {
     "title": "Risultati",
@@ -84,7 +89,8 @@
     "score": "Punteggio",
     "reliability": "Affidabilità",
     "seasons": "Stagioni",
-    "actions": "Azioni"
+    "actions": "Azioni",
+    "promotion": "Salto di cat."
   },
   "legend": {
     "title": "Legenda",
@@ -167,7 +173,9 @@
       "right": "destro",
       "left": "sinistro",
       "both": "ambidestro"
-    }
+    },
+    "promotion": "Salto di categoria",
+    "promotion_na": "Non stimabile: la categoria superiore non è nei dati."
   },
   "comp": {
     "growth_vs_expected": "Crescita oltre l'atteso",

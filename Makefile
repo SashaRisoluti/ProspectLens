@@ -4,8 +4,10 @@ SCALE ?= demo
 export
 
 DB_URL_LOCAL = postgresql+psycopg://$(POSTGRES_USER):$(POSTGRES_PASSWORD)@localhost:$(POSTGRES_HOST_PORT)
+# database demo visto da dentro i container: i dati mock non finiscono mai in quello reale
+DEMO_DB_DOCKER = postgresql+psycopg://$(POSTGRES_USER):$(POSTGRES_PASSWORD)@db:5432/$(POSTGRES_DB)
 
-.PHONY: env up down seed test lint fmt openapi web-check e2e migration coverage import-real real-status
+.PHONY: env up down seed test lint fmt openapi web-check e2e model-report migration coverage import-real real-status
 
 env:
 	@test -f .env || (cp .env.example .env && echo "creato .env da .env.example")
@@ -17,7 +19,7 @@ down:
 	docker compose down
 
 seed: up  ## make seed SCALE=tiny|demo|full
-	docker compose exec api prospectlens seed --scale $(SCALE)
+	docker compose exec -T -e DATABASE_URL=$(DEMO_DB_DOCKER) api prospectlens seed --scale $(SCALE)
 
 test: env
 	docker compose up -d --wait db
@@ -34,8 +36,13 @@ web-check:  ## frontend: tipi da openapi.json, lint, typecheck, unit test
 
 E2E_PASSWORD ?= e2e-password-locale
 e2e: up  ## test end-to-end su dati mock (prima: make seed); crea l'utente e2e@example.com
+	API_DB= docker compose up -d --wait api  # i test girano sempre sul database demo
 	-docker compose exec -T -e PROSPECTLENS_PASSWORD=$(E2E_PASSWORD) api prospectlens create-user --org "Club E2E" --email e2e@example.com --name "Utente E2E"
-	cd web && npm run build && E2E_PASSWORD=$(E2E_PASSWORD) npx playwright test
+	cd web && npm run build && E2E_PASSWORD=$(E2E_PASSWORD) npx playwright test; status=$$?; \
+		cd .. && docker compose up -d --wait api; exit $$status  # API di nuovo su API_DB
+
+model-report: env  ## backtest sui dati reali, scrive docs/model-report.md (solo valori aggregati)
+	cd backend && DATABASE_URL=$(DB_URL_LOCAL)/$(POSTGRES_DB)_real uv run prospectlens backtest --out ../docs/model-report.md
 
 fmt:
 	cd backend && uv run ruff check --fix . ../scripts && uv run ruff format . ../scripts

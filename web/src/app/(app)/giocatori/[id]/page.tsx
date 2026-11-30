@@ -165,6 +165,7 @@ export default function ProfilePage() {
   });
   const level = config.glossary.find((g) => g.name_it === "Livello");
   const talent = config.glossary.find((g) => g.name_it === "Indice talento");
+  const promotion = config.glossary.find((g) => g.name_it === "Salto di categoria");
 
   return (
     <div className="space-y-6">
@@ -215,7 +216,7 @@ export default function ProfilePage() {
         <p className="text-muted">{t("no_data")}</p>
       ) : (
         <>
-          <section className="grid gap-3 sm:grid-cols-3">
+          <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <div className="rounded-lg border border-border bg-surface p-4">
               <p className="flex items-center gap-1 text-sm text-muted">
                 {t("level")} {level && <HelpTip term={level.name_it} description={level.description_it} />}
@@ -229,6 +230,16 @@ export default function ProfilePage() {
               </p>
               <p className="mt-1">{season.row.talent_index != null ? <PercentileChip value={season.row.talent_index} className="text-xl" /> : <NotAvailable />}</p>
             </div>
+            <div className="rounded-lg border border-border bg-surface p-4">
+              <p className="flex items-center gap-1 text-sm text-muted">
+                {t("promotion")} {promotion && <HelpTip term={promotion.name_it} description={promotion.description_it} />}
+              </p>
+              {season.row.promotion_prob != null ? (
+                <p className="mt-1 text-2xl font-semibold tabular-nums">{fmtNumber(season.row.promotion_prob * 100)}%</p>
+              ) : (
+                <p className="mt-1 text-sm text-muted">{t("promotion_na")}</p>
+              )}
+            </div>
             <div className="rounded-lg border border-border bg-surface p-4 text-sm">
               <p className="text-muted">{t("data_used")}</p>
               <p className="mt-1">{source}</p>
@@ -239,7 +250,7 @@ export default function ProfilePage() {
           <LensCards season={season} />
           <Legend />
 
-          <div className="grid gap-4 lg:grid-cols-2">
+          <div className={points.filter((p) => p.pct != null).length >= 3 ? "grid gap-4 lg:grid-cols-2" : "grid gap-4"}>
             <MetricRadar points={points} />
             <PercentileBars points={points} source={source} />
           </div>

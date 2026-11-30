@@ -491,3 +491,43 @@ CSV dal club (es. Wyscout).
 - Test di usabilità con 3-5 persone: previsto nella fase della demo (Fase 8).
 - Le librerie del frontend sono le ultime versioni (Next 16.4, Recharts 3, Radix):
   Dependabot arriva in Fase 8.
+
+## Esito della Fase 6 (30 novembre 2026)
+
+**Fatto**
+- Calcolo separato in una parte in memoria (`score_seasons`) e il salvataggio: il backtest
+  ricalcola tutto con le sole stagioni fino a t, senza informazioni dal futuro.
+- Modello di salto di categoria (`engine/promotion.py`), salvato in
+  `player_score.promotion_prob`, nella vista di ricerca, nell'API (ordinamento
+  `promotion`) e nell'interfaccia (colonna nei risultati e riquadro nel profilo).
+- Backtest temporale e report: `make model-report` scrive
+  [model-report.md](model-report.md) con soli valori aggregati.
+- Dati reali nell'interfaccia: `API_DB=prospectlens_real` nel `.env`, etichetta "Dati
+  reali" o "Dati demo" nell'intestazione, ruoli nei filtri e ricerche rapide adattati ai
+  dati presenti. `make seed` e `make e2e` usano sempre il database demo.
+
+**Risultati sui dati reali** (una sola stagione di prova, 2023→2024)
+- Salto di categoria: funziona. AUC 0,73 contro 0,64 del solo Livello, Brier 0,081
+  contro 0,088, calibrazione buona, 55% di salti tra i primi 20. Per i portieri di
+  Serie C non batte il riferimento: lì la probabilità non si mostra.
+- Lente C: in linea con il riferimento. AUC 0,64 contro 0,66, Brier 0,226 contro 0,240.
+- Lente A: **non predittiva** con questi dati.
+  - La correlazione con la variazione del Livello della stagione dopo è −0,43.
+  - Sul salto di categoria fa peggio del solo Livello (AUC 0,59 contro 0,64).
+  - Motivo: in Serie C il Livello si basa su gol e cartellini. Le sue variazioni tra
+    stagioni sono quasi tutto rumore (correlazione tra variazioni consecutive −0,46;
+    con rumore puro sarebbe −0,5).
+  - L'interfaccia lo dichiara nel testo "quando fidarsi" della lente.
+- Lente B: stabilità non misurabile, perché non ci sono ancora due stagioni con
+  formazioni. Il piano di import ora scarica anche il dettaglio partite della Serie C
+  2023-24.
+
+**Decisione da prendere:** come ridefinire la lente A (vedi le opzioni nel riepilogo
+della fase).
+
+**Rischi**
+- Una sola stagione di prova: le cifre cambieranno con altre stagioni.
+- Chi esce dai dati (es. scende in Serie D) è escluso, quindi il tasso di salto può
+  risultare un po' più alto di quello vero.
+- I dati reali vanno usati solo internamente finché la licenza del fornitore non è
+  verificata.

@@ -33,6 +33,9 @@ class ConfigOut(BaseModel):
     glossary: list[HelpText]
     competitions: list[CompetitionOut]
     seasons: list[str]  # dalla più recente
+    positions: list[str]  # ruoli presenti nei dati (i dati reali hanno solo i macro-ruoli)
+    data_mode: Literal["demo", "real"]  # demo = solo dati mock
+    data_sources: list[str]
 
 
 @router.get("/config")
@@ -45,6 +48,8 @@ def get_config(db: DB, cfg: Cfg, _: User) -> ConfigOut:
     seasons = db.execute(
         select(ps.c.season_label, ps.c.season_start).distinct().order_by(ps.c.season_start.desc())
     ).all()
+    positions = db.scalars(select(ps.c.position).distinct()).all()
+    sources = sorted(set(db.scalars(select(m.DataSource.provider).distinct()).all()))
     return ConfigOut(
         sport=cfg.sport,
         age=cfg.age,
@@ -59,4 +64,7 @@ def get_config(db: DB, cfg: Cfg, _: User) -> ConfigOut:
             for c in comps
         ],
         seasons=[s.season_label for s in seasons],
+        positions=sorted(positions),
+        data_mode="demo" if set(sources) <= {"mock"} else "real",
+        data_sources=sources,
     )

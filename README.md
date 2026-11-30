@@ -83,6 +83,13 @@ Con il piano Free il piano predefinito (Serie C e Serie B, 3 stagioni) richiede 
 Se il budget di richieste finisce a metà, il comando si ferma senza importare la
 competizione incompleta: rilancialo il giorno dopo e riparte dalla cache.
 
+**Vedere i dati reali nell'interfaccia.** Nel `.env` imposta `API_DB=prospectlens_real` e
+riavvia con `make up`. Utenti e shortlist del database reale sono separati da quelli demo:
+crea il tuo utente con `create-user`. In alto a destra un'etichetta dice sempre se stai
+guardando dati demo o reali. `make seed` e `make e2e` usano comunque il database demo. I dati
+reali sono solo per uso interno: non mostrarli a terzi senza verificare la licenza del
+fornitore.
+
 Il suffisso `:details` (es. `138,942,943:2024:details`) scarica anche formazioni, cambi ed
 eventi, una richiesta per partita: servono per la lente B e per i gol subiti in campo dei
 portieri. Per i 3 gironi di Serie C di una stagione sono 1.140 richieste, circa 12 giorni

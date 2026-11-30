@@ -123,6 +123,12 @@ class LongevityParams(_Strict):
     bootstrap: int = 30
 
 
+class PromotionParams(_Strict):
+    regularization_c: float = 0.5
+    min_train_rows: int = 200  # sotto: modello non addestrato, probabilità non mostrata
+    min_positives: int = 20
+
+
 class EngineConfig(_Strict):
     min_metrics_for_level: int = 2
     min_performance_metrics: int = 2
@@ -132,6 +138,7 @@ class EngineConfig(_Strict):
     growth: GrowthParams = GrowthParams()
     impact: ImpactParams = ImpactParams()
     longevity: LongevityParams = LongevityParams()
+    promotion: PromotionParams = PromotionParams()
 
 
 class SportConfig(_Strict):

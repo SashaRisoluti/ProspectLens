@@ -193,6 +193,39 @@ Ogni punteggio salva `reliability` (alta, media, bassa) e `data_used`: tipi di d
 competizione, numero di metriche nel Livello, fonte, data dell'import, minuti. L'interfaccia
 mostra sempre entrambi.
 
+## 9. Salto di categoria
+
+Probabilità che la stagione dopo il giocatore giochi, come competizione principale, in
+una categoria superiore. Codice in `engine/promotion.py`, parametri in `engine.promotion`.
+
+- **Etichetta** della riga (giocatore, stagione t): 1 se in t+1 la competizione principale
+  è di categoria superiore, 0 se è la stessa o inferiore. La riga è esclusa se in t+1 il
+  giocatore non compare nei dati, oppure se nei dati di t+1 non c'è una categoria superiore
+  alla sua (es. Serie B senza Serie A).
+- **Modello**: regressione logistica su età, età², Livello, percentile, Indice talento,
+  quota minuti, stagione valida, categoria e ruolo. Si addestra su tutte le righe con
+  etichetta; servono almeno `min_train_rows` righe e `min_positives` salti.
+- **Dove si mostra**: solo dove la categoria superiore è nei dati e il Livello contiene
+  almeno una metrica di prestazione. Ai portieri di Serie C, che hanno solo minuti e
+  cartellini, non si mostra: il backtest dice che lì il modello non batte il solo Livello.
+
+*Limite noto:* chi esce dai dati (es. scende in Serie D, non importata) è escluso; così il
+tasso di salto osservato può risultare un po' più alto di quello vero.
+
+## 10. Backtest
+
+`prospectlens backtest` (o `make model-report` sui dati reali) esegue una validazione
+temporale. Per ogni stagione t che ha una stagione successiva ricalcola tutto con le sole
+stagioni fino a t e confronta le previsioni con quello che è successo in t+1:
+
+- salto di categoria e lente A: AUC rispetto al solo Livello; per il modello anche Brier e
+  calibrazione;
+- lente A: correlazione di Spearman con la variazione del Livello;
+- lente C: probabilità a un passo di stare sopra soglia, rispetto al percentile attuale;
+- lente B: correlazione dei punteggi tra stagioni consecutive (stabilità).
+
+Il risultato è in [model-report.md](model-report.md), con soli valori aggregati.
+
 ## Esecuzione
 
 ```sh

@@ -229,7 +229,7 @@ goals:
     suggested_filters: {age_max: 21}
     measures_it: La velocità con cui il Livello del giocatore aumenta, al netto della forza della lega e rispetto ai coetanei dello stesso ruolo.
     not_measures_it: Il livello attuale assoluto, il valore di mercato, le qualità caratteriali.
-    when_to_trust_it: Con almeno 3 stagioni valide e minuti sopra soglia. Con 2 stagioni l'affidabilità è bassa.
+    when_to_trust_it: "Con almeno 3 stagioni valide e minuti sopra soglia; con 2 stagioni l'affidabilità è bassa. Attenzione: sui dati reali 2022-2025 il punteggio non ha anticipato la crescita della stagione successiva (docs/model-report.md). Usalo per descrivere il percorso, non come previsione."
   - code: impact
     letter: B
     name_it: Impatto sui risultati
@@ -284,6 +284,8 @@ glossary:
     description_it: Coefficiente che misura quanto è difficile una competizione, stimato dai giocatori che cambiano lega.
   - name_it: On/off
     description_it: Confronto tra i risultati della squadra con il giocatore in campo e senza di lui.
+  - name_it: Salto di categoria
+    description_it: Probabilità che la stagione dopo il giocatore giochi in una categoria superiore, stimata da età, Livello, Indice talento, minuti e ruolo. Validata sulle stagioni passate (docs/model-report.md). Non disponibile dove la categoria superiore non è nei dati o dove il Livello non ha metriche di prestazione (es. portieri di Serie C).
   - name_it: Stagione valida
     description_it: Stagione con almeno 900 minuti giocati. Solo queste contano per crescita e longevità.
 
@@ -309,3 +311,7 @@ engine:
   longevity:                      # lente C
     regularization_c: 1.0
     bootstrap: 30
+  promotion:                      # salto di categoria (docs/model-report.md)
+    regularization_c: 0.5
+    min_train_rows: 200           # sotto: modello non addestrato, probabilità non mostrata
+    min_positives: 20

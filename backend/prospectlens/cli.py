@@ -15,6 +15,7 @@ from sqlalchemy.orm import Session
 
 from prospectlens.config import SportConfig, load_sport
 from prospectlens.db.session import new_session
+from prospectlens.pipeline.backtest import run_backtest, write_report
 from prospectlens.pipeline.compute import compute
 from prospectlens.pipeline.importer import import_provider
 from prospectlens.pipeline.sync_config import sync_config
@@ -81,6 +82,11 @@ def main(argv: list[str] | None = None) -> None:
         "--role", choices=["platform_admin", "org_admin", "scout"], default="org_admin"
     )
     sub.add_parser("openapi", help="stampa lo schema OpenAPI dell'API (contratto col frontend)")
+    bt = sub.add_parser(
+        "backtest", help="validazione temporale di lenti e modelli, scrive il report"
+    )
+    bt.add_argument("--out", type=Path, default=Path("docs/model-report.md"))
+    bt.add_argument("--dataset", default="dati reali", help="descrizione dei dati nel report")
     args = parser.parse_args(argv)
     if args.cmd == "openapi":
         from prospectlens.api.main import app
@@ -141,6 +147,9 @@ def main(argv: list[str] | None = None) -> None:
                 report.bundles,
                 report.counts,
             )
+        if args.cmd == "backtest":
+            write_report(run_backtest(session, sport_id, cfg), args.out, args.dataset)
+            log.info("report scritto in %s", args.out)
         if args.cmd == "import-plan":
             _import_plan(session, sport_id, args.plan, args.budget)
         if args.cmd in ("seed", "compute", "import-api", "import-csv", "import-plan"):
