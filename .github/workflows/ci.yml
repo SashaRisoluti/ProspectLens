@@ -40,3 +40,76 @@ jobs:
         run: uv run prospectlens openapi > openapi.json && git diff --exit-code openapi.json
       - name: Test
         run: uv run pytest
+
+  web:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+      - name: Tipi TypeScript allineati a openapi.json
+        run: npm run gen:api && git diff --exit-code src/lib/api-types.ts
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+
+  e2e:
+    runs-on: ubuntu-latest
+    needs: [backend, web]
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: ci
+          POSTGRES_PASSWORD: ci
+          POSTGRES_DB: ci
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U ci" --health-interval 3s --health-timeout 3s --health-retries 20
+    env:
+      DATABASE_URL: postgresql+psycopg://ci:ci@localhost:5432/ci
+      COOKIE_SECURE: "false"
+      PROSPECTLENS_PASSWORD: e2e-password-ci
+      E2E_PASSWORD: e2e-password-ci
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: "0.13.9"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - name: API con dati mock
+        working-directory: backend
+        run: |
+          uv sync --frozen
+          uv run alembic upgrade head
+          uv run prospectlens seed --scale tiny
+          uv run prospectlens create-user --org "Club E2E" --email e2e@example.com --name "Utente E2E"
+          nohup uv run uvicorn prospectlens.api.main:app --port 8000 > /tmp/api.log 2>&1 &
+      - name: Frontend
+        working-directory: web
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+          npm run build
+      - name: Test end-to-end e accessibilità
+        working-directory: web
+        run: npx playwright test
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright
+          path: |
+            web/test-results
+            /tmp/api.log

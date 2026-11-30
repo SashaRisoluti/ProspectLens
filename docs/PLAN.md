@@ -441,3 +441,53 @@ CSV dal club (es. Wyscout).
 - Dettaglio partite della Serie C 2024-25 in download, completamento previsto verso il
   12 dicembre. Circa un terzo delle partite non ha formazioni, quindi la lente B in Serie
   C avrà meno minuti osservati.
+
+## Esito della Fase 5 (30 novembre 2026)
+
+**Fatto**
+- Stack: Next.js 16 (App Router), TypeScript strict, Tailwind 4, componenti in stile
+  shadcn su Radix, icone Lucide, Recharts, next-intl (`messages/it.json`), driver.js.
+- Tipi e client generati da `backend/openapi.json` con `openapi-typescript` e
+  `openapi-fetch`. La CI fallisce se i tipi non sono aggiornati.
+- Il frontend chiama `/api/*` sullo stesso dominio tramite una rewrite verso FastAPI: il
+  cookie di sessione resta httpOnly e non servono CORS.
+- Pagine:
+  - login;
+  - selettore delle lenti, con le schede "cosa misura, cosa non misura, quando fidarsi",
+    la lente personalizzata a cursori (somma sempre 100) e le ricerche rapide;
+  - ricerca: filtri base sempre visibili, filtri avanzati a scomparsa, stato nell'URL,
+    ordinamento e pagine lato server, skeleton, stato vuoto con suggerimento, errori in
+    italiano;
+  - profilo: tre lenti affiancate con il "perché", radar contro la mediana, barre dei
+    percentili, andamento con fascia di incertezza, dati usati, note;
+  - shortlist con stati e annulla, confronto da 2 a 4 giocatori, glossario ricercabile.
+- Aiuto e legende:
+  - un "?" su ogni metrica, punteggio e lente, con testi dal YAML; si apre al tocco e da
+    tastiera;
+  - legenda dei percentili e dell'affidabilità vicino a ogni tabella;
+  - dato mancante sempre con icona e testo, mai una cella vuota;
+  - affidabilità sempre con icona e testo, non solo colore.
+- Tema chiaro e scuro, densità comoda o compatta (preferenze del browser), tour di 5
+  passi saltabile e rivedibile.
+- Docker: servizio `web` (output standalone) in `docker-compose.yml`, porta 3000.
+
+**Test**
+- Vitest: 13 test su stato dell'URL, pesi, formattazione e componenti.
+- Playwright: 10 test su desktop e tablet (820 px).
+  - Il flusso "terzino in crescita in Serie D, poi shortlist" dura circa 5 secondi.
+  - Rimuovere un giocatore dalla shortlist si può annullare.
+  - Profilo, aiuti e glossario.
+  - Accessibilità con axe (WCAG 2.1 AA) su tutte le pagine, in tema chiaro e scuro.
+- In CI: job `web` (tipi, lint, typecheck, Vitest, build) e job `e2e` con API, Postgres
+  e dati mock.
+
+**Scelte diverse dal piano**
+- Niente TanStack Table: ordinamento e pagine li fa il server, basta una tabella semplice.
+- `eslint.config.mjs` resta il file generato da Next: è configurazione, non codice
+  dell'applicazione.
+
+**Mancante e rischi**
+- Telefono: le pagine si adattano, ma la ricerca è pensata per desktop e tablet.
+- Test di usabilità con 3-5 persone: previsto nella fase della demo (Fase 8).
+- Le librerie del frontend sono le ultime versioni (Next 16.4, Recharts 3, Radix):
+  Dependabot arriva in Fase 8.

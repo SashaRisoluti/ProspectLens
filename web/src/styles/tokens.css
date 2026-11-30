@@ -1,0 +1,62 @@
+/* Token di design: unico punto per colori, raggi e densità.
+   Palette slate con un solo accento teal. I colori semantici hanno un solo significato:
+   - scala percentili: un'unica tinta blu, dal chiaro allo scuro;
+   - affidabilità: alta, media, bassa (sempre con icona e testo, mai solo colore). */
+:root {
+  --bg: #f8fafc;
+  --surface: #ffffff;
+  --surface-2: #f1f5f9;
+  --fg: #0f172a;
+  --muted: #475569;
+  --border: #e2e8f0;
+  --ring: #0d9488;
+  --accent: #0f766e;
+  --accent-fg: #ffffff;
+  --accent-soft: #ccfbf1;
+  --danger: #b91c1c;
+
+  --pct-1: #eff6ff;
+  --pct-2: #bfdbfe;
+  --pct-3: #60a5fa;
+  --pct-4: #2563eb;
+  --pct-5: #1e3a8a;
+  --pct-fg-dark: #0f172a;
+  --pct-fg-light: #ffffff;
+
+  --rel-high: #0f766e;
+  --rel-medium: #a16207;
+  --rel-low: #64748b;
+
+  --radius: 0.5rem;
+  --row-py: 0.625rem;
+}
+
+.dark {
+  --bg: #0b1220;
+  --surface: #111827;
+  --surface-2: #1e293b;
+  --fg: #e2e8f0;
+  --muted: #94a3b8;
+  --border: #334155;
+  --ring: #2dd4bf;
+  --accent: #2dd4bf;
+  --accent-fg: #042f2e;
+  --accent-soft: #134e4a;
+  --danger: #f87171;
+
+  --pct-1: #172554;
+  --pct-2: #1e3a8a;
+  --pct-3: #1d4ed8;
+  --pct-4: #3b82f6;
+  --pct-5: #93c5fd;
+  --pct-fg-dark: #0f172a;
+  --pct-fg-light: #eff6ff;
+
+  --rel-high: #2dd4bf;
+  --rel-medium: #facc15;
+  --rel-low: #94a3b8;
+}
+
+[data-density="compact"] {
+  --row-py: 0.3rem;
+}

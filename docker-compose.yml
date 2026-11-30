@@ -60,5 +60,18 @@ services:
       api:
         condition: service_healthy  # le migrazioni le esegue l'api all'avvio
 
+  web:
+    restart: unless-stopped
+    build:
+      context: .
+      dockerfile: web/Dockerfile
+      args:
+        API_URL: http://api:8000
+    depends_on:
+      api:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:3000:3000"
+
 volumes:
   pgdata:

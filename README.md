@@ -11,10 +11,12 @@ Stato: **Fase 3** (motore delle metriche e tre lenti). Formule: [docs/metrics.md
 Requisiti: Docker, [uv](https://docs.astral.sh/uv/) (solo per test e lint locali), `make`.
 
 ```sh
-make up                 # crea .env da .env.example, avvia db, api e worker
+make up                 # crea .env da .env.example, avvia db, api, worker e web
 make seed               # dati mock + calcolo dei punteggi (SCALE=tiny|demo|full, default demo)
-curl localhost:8000/healthz
+docker compose exec api prospectlens create-user --org "Il mio club" --email io@example.com --name "Nome Cognome"
 ```
+
+Poi apri <http://localhost:3000> e accedi con l'utente appena creato.
 
 Altri comandi:
 
@@ -27,6 +29,11 @@ Altri comandi:
 | `make down` | ferma lo stack |
 | `make coverage` | verifica la copertura di API-Football e scrive [docs/data-coverage.md](docs/data-coverage.md) (consuma richieste; `ARGS="--budget 50"`) |
 | `make openapi` | rigenera `backend/openapi.json`, il contratto dell'API (la CI fallisce se non è aggiornato) |
+| `make web-check` | frontend: tipi da `openapi.json`, lint, typecheck, test Vitest |
+| `make e2e` | test end-to-end e accessibilità (Playwright + axe) sui dati mock; crea l'utente `e2e@example.com` |
+
+**Sviluppo del frontend:** `cd web && npm install && npm run dev` (porta 3000; le chiamate
+`/api/*` vanno all'API su `localhost:8000`, configurabile con `API_URL`).
 
 ## API
 
@@ -95,6 +102,13 @@ backend/prospectlens/
 config/sports/football.yaml   ruoli, metriche, soglie, curve d'età, lenti
 config/csv/                   mappature delle colonne dei file CSV
 scripts/coverage_check.py     verifica della copertura dei dati
+web/                          frontend Next.js (TypeScript)
+  src/app/                    pagine: login, lenti, cerca, giocatori/[id], shortlist, confronto, glossario
+  src/components/             componenti; ui/ per i mattoni di base (aiuto ?, affidabilità, percentili)
+  src/styles/tokens.css       token di design (colori, densità), tema chiaro e scuro
+  src/lib/api-types.ts        tipi generati da backend/openapi.json (npm run gen:api)
+  messages/it.json            testi dell'interfaccia (next-intl)
+  e2e/                        test Playwright + axe
 ```
 
 ## Dati mock
