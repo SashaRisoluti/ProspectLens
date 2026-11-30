@@ -255,6 +255,38 @@ goals:
     not_measures_it: Il potenziale di crescita; gli infortuni, se non ci sono dati diretti (si usa la quota di partite giocate).
     when_to_trust_it: Con almeno 3 stagioni osservate. Mostra sempre il numero di stagioni accanto al punteggio.
 
+# Testi di aiuto mostrati in interfaccia (legende, tooltip, pagina /glossario).
+reliability_levels:
+  high:
+    name_it: Alta
+    description_it: Molti minuti e statistiche complete. Il numero è solido.
+  medium:
+    name_it: Media
+    description_it: Dati sufficienti ma incompleti (es. solo statistiche base). Usalo con un controllo video.
+  low:
+    name_it: Bassa
+    description_it: Pochi minuti o poche metriche di prestazione. Indicazione da verificare, non una valutazione.
+
+glossary:
+  - name_it: Livello
+    description_it: Rendimento del giocatore nella stagione, corretto per la forza della lega. 0 è la media della Serie B; ogni punto vale circa una deviazione standard.
+  - name_it: Indice talento
+    description_it: Da 0 a 100. Quanto il Livello è sopra quello atteso per l'età e il ruolo. 90 significa meglio del 90% dei pari età.
+  - name_it: Percentile
+    description_it: Posizione in classifica da 0 a 100 tra i giocatori dello stesso ruolo, lega e stagione. 80 significa meglio dell'80%.
+  - name_it: Per 90
+    description_it: Valore rapportato a 90 minuti giocati, per confrontare chi gioca molto con chi gioca poco.
+  - name_it: Shrinkage
+    description_it: Correzione che avvicina alla media del ruolo i valori di chi ha giocato pochi minuti, perché pochi minuti producono numeri estremi per caso.
+  - name_it: Intervallo di incertezza
+    description_it: Fascia in cui probabilmente sta il valore vero. Più è larga, meno il punteggio è preciso.
+  - name_it: Forza della lega
+    description_it: Coefficiente che misura quanto è difficile una competizione, stimato dai giocatori che cambiano lega.
+  - name_it: On/off
+    description_it: Confronto tra i risultati della squadra con il giocatore in campo e senza di lui.
+  - name_it: Stagione valida
+    description_it: Stagione con almeno 900 minuti giocati. Solo queste contano per crescita e longevità.
+
 # Parametri del motore delle metriche (formule in docs/metrics.md).
 engine:
   min_metrics_for_level: 2        # sotto: Livello non calcolato per quel ruolo e lega

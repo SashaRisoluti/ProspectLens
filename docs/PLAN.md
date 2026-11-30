@@ -405,3 +405,39 @@ In totale 4.600 partite e 6.626 giocatori-stagione, nel database `prospectlens_r
 **Come migliorare la Serie C:** dettaglio delle partite (una richiesta per partita; per
 la Serie C 2024-25 sono 1.140 richieste, circa 12 giorni sul piano Free), oppure import
 CSV dal club (es. Wyscout).
+
+## Esito della Fase 4 (30 novembre 2026)
+
+**Fatto**
+- Login con sessione in DB (token solo come hash SHA-256) e cookie httpOnly, `SameSite=Lax`.
+  Password con argon2. Dopo 10 login falliti in 15 minuti, per email o per IP, l'accesso
+  si blocca. Ruoli: `org_admin` e `scout`; `create-user` da CLI per il primo amministratore.
+- Ricerca su vista materializzata `player_search`, aggiornata alla fine del calcolo:
+  - le tre lenti e la lente personalizzata, dove una lente senza punteggio non conta come
+    0 e il suo peso va alle altre;
+  - filtri per ruolo, età (default il tetto della lente), competizione, livello, minuti,
+    affidabilità minima, UE, nazionalità, nome;
+  - ordinamento da una lista ammessa, a pagine.
+- Profilo, confronto (2-4 giocatori), shortlist con stati e ripristino, note, configurazione
+  e glossario (testi nel YAML).
+- Shortlist, note e utenti limitati al club: le risorse di un altro club rispondono 404,
+  e ci sono test dedicati.
+- `backend/openapi.json` è versionato e la CI fallisce se non è aggiornato.
+- Tempi: la ricerca risponde in 9-40 ms sui dati demo (19.185 giocatori-stagione).
+
+**Correzioni al motore emerse dai dati reali**
+- Lente B: i punti on/off contano solo le partite con formazione. In Serie C circa un
+  terzo delle partite non ha formazioni né eventi.
+- Le lenti A e C non sono mai più affidabili del Livello su cui si calcolano.
+
+**Mancante**
+- Tipi TypeScript generati da OpenAPI: arrivano con il frontend (Fase 5), che li genererà
+  da `openapi.json`.
+- Inviti via email e reset password: in Fase 7 con l'area amministratore.
+- Ricerche salvate e avvisi: Fase 7, come da piano.
+
+**Rischi**
+- Il limite ai login è in memoria: vale per una sola istanza dell'API.
+- Dettaglio partite della Serie C 2024-25 in download, completamento previsto verso il
+  12 dicembre. Circa un terzo delle partite non ha formazioni, quindi la lente B in Serie
+  C avrà meno minuti osservati.

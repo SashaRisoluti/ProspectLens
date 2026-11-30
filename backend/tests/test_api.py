@@ -1,0 +1,222 @@
+"""API sui dati mock `tiny`: login, ricerca con lente, profilo, confronto, shortlist, note,
+isolamento tra club."""
+
+import os
+from collections.abc import Iterator
+from pathlib import Path
+
+import pytest
+from fastapi.testclient import TestClient
+from sqlalchemy import create_engine, select, text
+from sqlalchemy.orm import Session
+
+from prospectlens.api.auth import hash_password, login_limiter
+from prospectlens.config import SportConfig
+from prospectlens.db import models as m
+from prospectlens.pipeline.compute import compute
+from prospectlens.pipeline.importer import import_provider
+from prospectlens.pipeline.sync_config import sync_config
+from prospectlens.providers.mock import MockProvider
+from tests.conftest import TEST_DB
+
+PASSWORD = "password-di-prova-123"
+
+
+@pytest.fixture(scope="module")
+def ids(cfg: SportConfig) -> Iterator[dict[str, int]]:
+    """Database con dati mock calcolati e due club: A (admin + scout) e B (admin)."""
+    if not TEST_DB:
+        pytest.skip("TEST_DATABASE_URL non impostata (usa `make test`)")
+    from alembic import command
+    from alembic.config import Config
+
+    os.environ["COOKIE_SECURE"] = "false"  # TestClient usa http
+    engine = create_engine(TEST_DB)
+    with engine.begin() as conn:
+        conn.execute(text("DROP SCHEMA public CASCADE; CREATE SCHEMA public;"))
+    command.upgrade(Config(str(Path(__file__).resolve().parents[1] / "alembic.ini")), "head")
+    th = cfg.thresholds.model_copy(update={"valid_season_minutes": 450, "min_minutes_sample": 200})
+    cfg = cfg.model_copy(update={"thresholds": th})
+    with Session(engine) as db:
+        sport_id = sync_config(db, cfg)
+        import_provider(db, MockProvider(cfg, "tiny", seed=7), sport_id)
+        compute(db, sport_id, cfg)
+        out = {}
+        for slug in ("a", "b"):
+            org = m.Organization(name=f"Club {slug.upper()}", slug=slug)
+            db.add(org)
+            db.flush()
+            out[f"org_{slug}"] = org.id
+        for key, org, role in (
+            ("admin_a", "org_a", "org_admin"),
+            ("scout_a", "org_a", "scout"),
+            ("admin_b", "org_b", "org_admin"),
+        ):
+            u = m.AppUser(
+                organization_id=out[org],
+                email=f"{key}@example.com",
+                full_name=key,
+                password_hash=hash_password(PASSWORD),
+                role=role,
+            )
+            db.add(u)
+            db.flush()
+            out[key] = u.id
+        for ext in ("case-growth", "case-steady"):
+            out[ext] = db.scalar(select(m.Player.id).where(m.Player.ext_id == ext)) or 0
+        db.commit()
+    yield out
+    engine.dispose()
+
+
+def _client(who: str) -> TestClient:
+    from prospectlens.api.main import app
+
+    c = TestClient(app)
+    r = c.post("/api/auth/login", json={"email": f"{who}@example.com", "password": PASSWORD})
+    assert r.status_code == 200, r.text
+    return c
+
+
+def test_login_and_session(ids: dict[str, int]) -> None:
+    from prospectlens.api.main import app
+
+    anon = TestClient(app)
+    assert anon.get("/api/search").status_code == 401
+    bad = anon.post("/api/auth/login", json={"email": "admin_a@example.com", "password": "no"})
+    assert bad.status_code == 401
+    c = _client("scout_a")
+    me = c.get("/api/auth/me").json()
+    assert me["role"] == "scout" and me["organization_name"] == "Club A"
+    assert c.post("/api/auth/logout").status_code == 204
+    assert c.get("/api/auth/me").status_code == 401
+
+
+def test_login_rate_limit(ids: dict[str, int]) -> None:
+    from prospectlens.api.main import app
+
+    anon = TestClient(app)
+    codes = [
+        anon.post("/api/auth/login", json={"email": "x@example.com", "password": "no"}).status_code
+        for _ in range(11)
+    ]
+    login_limiter._hits.clear()
+    assert codes[-1] == 429 and codes[0] == 401
+
+
+def test_search_by_lens(ids: dict[str, int], cfg: SportConfig) -> None:
+    c = _client("scout_a")
+    r = c.get("/api/search", params={"goal": "growth", "page_size": 100})
+    assert r.status_code == 200, r.text
+    body = r.json()
+    assert body["total"] > 0 and body["season_label"]
+    items = body["items"]
+    assert all(i["age"] <= cfg.age.max_search_age for i in items)
+    scores = [i["score"] for i in items]
+    ranked = [s for s in scores if s is not None]
+    assert ranked == sorted(ranked, reverse=True)
+    assert scores[: len(ranked)] == ranked  # senza punteggio in fondo
+    first = items[0]
+    assert first["score"] == first["lenses"]["growth"]["score"]
+
+    gk = c.get("/api/search", params={"macro": "GK"}).json()["items"]
+    assert gk and {i["macro"] for i in gk} == {"GK"}
+    by_level = c.get("/api/search", params={"sort": "level"}).json()["items"]
+    levels = [i["level"] for i in by_level if i["level"] is not None]
+    assert levels == sorted(levels, reverse=True)
+    assert c.get("/api/search", params={"sort": "drop table"}).status_code == 422
+
+
+def test_custom_lens(ids: dict[str, int]) -> None:
+    c = _client("scout_a")
+    bad = c.get("/api/search", params={"goal": "custom", "w_growth": 50, "w_impact": 10})
+    assert bad.status_code == 422
+    r = c.get(
+        "/api/search",
+        params={"goal": "custom", "w_growth": 50, "w_impact": 0, "w_longevity": 50},
+    ).json()
+    assert r["weights"] == {"growth": 50, "impact": 0, "longevity": 50}
+    for i in r["items"]:
+        g, lo = i["lenses"]["growth"]["score"], i["lenses"]["longevity"]["score"]
+        if g is not None and lo is not None:
+            assert i["score"] == pytest.approx((g + lo) / 2)
+        elif g is None and lo is not None:
+            assert i["score"] == pytest.approx(lo)  # la lente mancante non conta come 0
+
+
+def test_profile_and_compare(ids: dict[str, int]) -> None:
+    c = _client("scout_a")
+    p = c.get(f"/api/players/{ids['case-growth']}").json()
+    assert p["seasons"] and p["seasons"][0]["row"]["player_id"] == ids["case-growth"]
+    latest = p["seasons"][0]
+    assert latest["metrics"] and latest["data_used"]["minutes"] > 0
+    assert set(latest["row"]["lenses"]) == {"growth", "impact", "longevity"}
+    assert c.get("/api/players/999999").status_code == 404
+    pair = [ids["case-growth"], ids["case-steady"]]
+    cmp = c.get("/api/compare", params={"ids": pair}).json()
+    assert [d["row"]["player_id"] for d in cmp] == pair
+
+
+def test_shortlists_are_private_to_the_club(ids: dict[str, int]) -> None:
+    a, b = _client("scout_a"), _client("admin_b")
+    sl = a.post("/api/shortlists", json={"name": "Terzini U21"}).json()
+    url = f"/api/shortlists/{sl['id']}"
+    player = {"player_id": ids["case-growth"]}
+    assert a.post(f"{url}/items", json=player).status_code == 201
+    assert a.post(f"{url}/items", json=player).status_code == 200  # già presente
+    assert (
+        a.patch(f"{url}/items/{ids['case-growth']}", json={"status": "watched"}).status_code == 200
+    )
+    detail = a.get(url).json()
+    assert detail["items"] == 1 and detail["entries"][0]["status"] == "watched"
+    assert detail["entries"][0]["player"]["player_id"] == ids["case-growth"]
+    assert a.delete(f"{url}/items/{ids['case-growth']}").status_code == 204
+    assert a.post(f"{url}/items", json=player).status_code == 201  # annulla la rimozione
+    profile = a.get(f"/api/players/{ids['case-growth']}").json()
+    assert profile["shortlist_ids"] == [sl["id"]]
+
+    assert b.get(url).status_code == 404
+    assert b.post(f"{url}/items", json=player).status_code == 404
+    assert b.delete(url).status_code == 404
+    assert sl["id"] not in [s["id"] for s in b.get("/api/shortlists").json()]
+    assert b.get(f"/api/players/{ids['case-growth']}").json()["shortlist_ids"] == []
+    assert a.delete(url).status_code == 204
+
+
+def test_notes(ids: dict[str, int]) -> None:
+    scout, admin, other = _client("scout_a"), _client("admin_a"), _client("admin_b")
+    url = f"/api/players/{ids['case-steady']}/notes"
+    note = admin.post(url, json={"body": "Visto dal vivo: ottimo nel gioco aereo."}).json()
+    assert note["author_name"] == "admin_a"
+    assert [n["id"] for n in scout.get(url).json()] == [note["id"]]
+    assert other.get(url).json() == []
+    assert scout.patch(f"/api/notes/{note['id']}", json={"body": "x"}).status_code == 403
+    assert other.delete(f"/api/notes/{note['id']}").status_code == 404
+    mine = scout.post(url, json={"body": "Da rivedere"}).json()
+    assert admin.delete(f"/api/notes/{mine['id']}").status_code == 204  # l'admin modera
+    assert admin.patch(f"/api/notes/{note['id']}", json={"body": "Aggiornata"}).json()["body"] == (
+        "Aggiornata"
+    )
+
+
+def test_org_users(ids: dict[str, int]) -> None:
+    scout, admin = _client("scout_a"), _client("admin_a")
+    new = {"email": "nuovo@example.com", "full_name": "Nuovo", "password": "x" * 12}
+    assert scout.post("/api/org/users", json=new).status_code == 403
+    assert admin.post("/api/org/users", json=new | {"password": "corta"}).status_code == 422
+    created = admin.post("/api/org/users", json=new).json()
+    assert created["role"] == "scout"
+    assert admin.post("/api/org/users", json=new).status_code == 409
+    emails = {u["email"] for u in admin.get("/api/org/users").json()}
+    assert "nuovo@example.com" in emails and "admin_b@example.com" not in emails
+    off = admin.patch(f"/api/org/users/{created['id']}", json={"is_active": False}).json()
+    assert off["is_active"] is False
+    assert _client("admin_b").patch(f"/api/org/users/{created['id']}", json={}).status_code == 404
+
+
+def test_config(ids: dict[str, int]) -> None:
+    cfg = _client("scout_a").get("/api/config").json()
+    assert {g["code"] for g in cfg["goals"]} == {"growth", "impact", "longevity"}
+    assert all(mt["description_it"] for mt in cfg["metrics"])
+    assert set(cfg["reliability_levels"]) == {"high", "medium", "low"}
+    assert cfg["glossary"] and cfg["competitions"] and cfg["seasons"]

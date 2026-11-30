@@ -156,3 +156,12 @@ def test_unrecorded_stat_is_missing(db: Session, cfg: SportConfig) -> None:
     assert not any("assists" in r for r in rows.loc[target, "raw"])
     assert any("assists" in r for r in rows.loc[~target, "raw"])
     assert all("goals" in r for r in rows.loc[target, "raw"])
+
+
+def test_lens_reliability_capped_by_level() -> None:
+    from prospectlens.pipeline.compute import _lens_reliability
+
+    assert _lens_reliability("growth", "medium", "low") == "low"
+    assert _lens_reliability("longevity", "high", "medium") == "medium"
+    assert _lens_reliability("growth", "low", "high") == "low"
+    assert _lens_reliability("impact", "high", "low") == "high"  # non usa il Livello

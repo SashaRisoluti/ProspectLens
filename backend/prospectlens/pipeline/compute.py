@@ -384,6 +384,17 @@ def _reliability(r: Any, cfg: SportConfig) -> str:
     return "medium"
 
 
+RANK = {"low": 0, "medium": 1, "high": 2}
+
+
+def _lens_reliability(goal_code: str, lens: str, level: str) -> str:
+    """Crescita e longevità si calcolano sul Livello: non possono essere più affidabili di
+    lui. L'impatto usa i risultati della squadra, non il Livello."""
+    if goal_code == "impact":
+        return lens
+    return min(lens, level, key=RANK.__getitem__)
+
+
 def _persist(
     session: Session,
     rows: pd.DataFrame,
@@ -435,6 +446,7 @@ def _persist(
         }
         for r in ps.itertuples()
     }
+    level_rel = {(r.player_id, r.season_id): _reliability(r, cfg) for r in ps.itertuples()}
     session.execute(delete(m.PlayerScore).where(m.PlayerScore.model_version == ENGINE_VERSION))
     session.execute(
         delete(m.PlayerGoalScore).where(m.PlayerGoalScore.model_version == ENGINE_VERSION)
@@ -449,8 +461,9 @@ def _persist(
                     "level": r.level,
                     "talent_index": r.talent_index,
                     "promotion_prob": None,
-                    "reliability": _reliability(r, cfg),
+                    "reliability": level_rel[(r.player_id, r.season_id)],
                     "components": {
+                        "macro": r.macro,
                         "level_pct": r.level_pct,
                         "level_within_league": r.z_within,
                         "league_coefficient": r.offset,
@@ -482,7 +495,9 @@ def _persist(
                     "score": r.score,
                     "ci_low": r.ci_low,
                     "ci_high": r.ci_high,
-                    "reliability": r.reliability,
+                    "reliability": _lens_reliability(
+                        r.goal_code, r.reliability, level_rel[(r.player_id, r.season_id)]
+                    ),
                     "components": r.components,
                     "data_used": data_used[(r.player_id, r.season_id)],
                     "model_version": ENGINE_VERSION,
@@ -491,4 +506,6 @@ def _persist(
             for r in goal.itertuples()
         ],
     )
+    session.commit()
+    session.execute(text("REFRESH MATERIALIZED VIEW CONCURRENTLY player_search"))
     session.commit()

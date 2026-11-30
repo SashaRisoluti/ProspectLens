@@ -36,5 +36,7 @@ jobs:
         run: uv run mypy prospectlens
       - name: Migrazioni allineate ai modelli
         run: uv run alembic upgrade head && uv run alembic check
+      - name: Schema OpenAPI aggiornato (make openapi)
+        run: uv run prospectlens openapi > openapi.json && git diff --exit-code openapi.json
       - name: Test
         run: uv run pytest

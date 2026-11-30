@@ -365,6 +365,17 @@ class AppUser(Base):
     created_at: Mapped[datetime] = _created()
 
 
+class UserSession(Base):
+    """Sessione di login: nel cookie c'è il token, qui solo il suo hash SHA-256."""
+
+    __tablename__ = "user_session"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = _fk("app_user.id", cascade=True)
+    token_hash: Mapped[str] = mapped_column(String(64), unique=True)
+    created_at: Mapped[datetime] = _created()
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+
 class Shortlist(Base):
     __tablename__ = "shortlist"
     id: Mapped[int] = mapped_column(primary_key=True)

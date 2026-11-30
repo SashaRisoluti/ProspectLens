@@ -1,9 +1,12 @@
 from fastapi import FastAPI, Response
 from sqlalchemy import text
 
+from prospectlens.api import auth, lists, meta, players
 from prospectlens.db.session import get_engine
 
 app = FastAPI(title="ProspectLens API", version="0.1.0")
+for r in (auth.router, auth.users_router, players.router, lists.router, meta.router):
+    app.include_router(r)
 
 
 @app.get("/healthz")

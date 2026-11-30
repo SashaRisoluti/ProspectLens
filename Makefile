@@ -5,7 +5,7 @@ export
 
 DB_URL_LOCAL = postgresql+psycopg://$(POSTGRES_USER):$(POSTGRES_PASSWORD)@localhost:$(POSTGRES_HOST_PORT)
 
-.PHONY: env up down seed test lint fmt migration coverage import-real real-status
+.PHONY: env up down seed test lint fmt openapi migration coverage import-real real-status
 
 env:
 	@test -f .env || (cp .env.example .env && echo "creato .env da .env.example")
@@ -25,6 +25,9 @@ test: env
 
 lint:
 	cd backend && uv run ruff check . ../scripts && uv run ruff format --check . ../scripts && uv run mypy prospectlens
+
+openapi:  ## rigenera backend/openapi.json (contratto API, controllato in CI)
+	cd backend && DATABASE_URL=unused uv run prospectlens openapi > openapi.json
 
 fmt:
 	cd backend && uv run ruff check --fix . ../scripts && uv run ruff format . ../scripts

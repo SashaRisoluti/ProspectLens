@@ -29,6 +29,11 @@ class Roles(_Strict):
     specific: list[SpecificRole]
 
 
+class HelpText(_Strict):
+    name_it: str
+    description_it: str
+
+
 class Normalization(_Strict):
     unit: str
     per: float
@@ -140,6 +145,8 @@ class SportConfig(_Strict):
     league_strength_defaults: dict[int, float]
     metrics: list[Metric]
     goals: list[Goal]
+    reliability_levels: dict[Literal["high", "medium", "low"], HelpText]
+    glossary: list[HelpText]
     engine: EngineConfig = EngineConfig()
 
     @model_validator(mode="after")

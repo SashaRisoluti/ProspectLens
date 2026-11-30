@@ -186,6 +186,9 @@ arriva nella Fase 6.
 
 ## 8. Affidabilità e dati usati
 
+L'affidabilità delle lenti A e C non supera mai quella del Livello della stessa stagione,
+perché si calcolano sul Livello. La lente B usa i risultati della squadra e resta com'è.
+
 Ogni punteggio salva `reliability` (alta, media, bassa) e `data_used`: tipi di dato della
 competizione, numero di metriche nel Livello, fonte, data dell'import, minuti. L'interfaccia
 mostra sempre entrambi.

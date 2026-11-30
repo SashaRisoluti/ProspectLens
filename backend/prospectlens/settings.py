@@ -13,6 +13,7 @@ class Settings:
     config_dir: Path
     cache_dir: Path
     app_mode: str
+    cookie_secure: bool  # cookie di sessione solo su HTTPS
 
 
 def get_settings() -> Settings:
@@ -24,4 +25,5 @@ def get_settings() -> Settings:
         config_dir=Path(os.environ.get("CONFIG_DIR", _ROOT / "config")),
         cache_dir=Path(os.environ.get("CACHE_DIR", _ROOT / "data" / "cache")),
         app_mode=os.environ.get("APP_MODE", "dev"),
+        cookie_secure=os.environ.get("COOKIE_SECURE", "true").lower() != "false",
     )

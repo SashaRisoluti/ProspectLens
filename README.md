@@ -26,6 +26,31 @@ Altri comandi:
 | `make migration MSG="..."` | genera una migrazione Alembic dai modelli |
 | `make down` | ferma lo stack |
 | `make coverage` | verifica la copertura di API-Football e scrive [docs/data-coverage.md](docs/data-coverage.md) (consuma richieste; `ARGS="--budget 50"`) |
+| `make openapi` | rigenera `backend/openapi.json`, il contratto dell'API (la CI fallisce se non è aggiornato) |
+
+## API
+
+Documentazione interattiva su <http://localhost:8000/docs>. Tutte le rotte tranne
+`/healthz` e il login richiedono una sessione. Primo accesso: crea il club e il suo
+amministratore, poi gli altri utenti si creano dall'API (`POST /api/org/users`).
+
+```sh
+docker compose exec api prospectlens create-user --org "US Esempio" \
+    --email ds@example.com --name "Mario Rossi"        # chiede la password (almeno 12 caratteri)
+```
+
+| Rotta | Contenuto |
+|---|---|
+| `POST /api/auth/login`, `/logout`, `GET /api/auth/me` | sessione con cookie httpOnly (14 giorni) |
+| `GET /api/search` | ricerca con lente (`goal=growth\|impact\|longevity\|custom` e pesi), filtri, ordinamento, pagine |
+| `GET /api/players/{id}` | profilo: stagioni, metriche per 90 con percentili, componenti delle lenti, dati usati |
+| `GET /api/compare?ids=..` | confronto da 2 a 4 giocatori |
+| `/api/shortlists...` | shortlist del club, voci con stato; riaggiungere una voce rimossa la ripristina |
+| `/api/players/{id}/notes`, `/api/notes/{id}` | note del club; modifica l'autore o l'amministratore |
+| `GET /api/config` | lenti, metriche, ruoli, legende e glossario dal YAML; competizioni e stagioni |
+
+Shortlist e note sono visibili solo al club che le ha create. `COOKIE_SECURE=true` in
+produzione (HTTPS).
 
 ## Dati reali
 
@@ -66,7 +91,7 @@ backend/prospectlens/
   providers/        DataProvider: Mock, ApiFootball (+ client con cache), CsvImport
   engine/           motore: per 90, shrinkage, percentili, forza leghe, età, lenti A B C
   pipeline/         import, sincronizzazione configurazione, calcolo (compute)
-  api/              FastAPI
+  api/              FastAPI: auth, ricerca (vista player_search), profilo, shortlist, note, config
 config/sports/football.yaml   ruoli, metriche, soglie, curve d'età, lenti
 config/csv/                   mappature delle colonne dei file CSV
 scripts/coverage_check.py     verifica della copertura dei dati

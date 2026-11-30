@@ -1,12 +1,16 @@
 """Riga di comando: `prospectlens <comando>`."""
 
 import argparse
+import getpass
+import json
 import logging
 import os
+import re
 import time
 from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from prospectlens.config import SportConfig, load_sport
@@ -66,7 +70,26 @@ def main(argv: list[str] | None = None) -> None:
     )
     plan.add_argument("--plan", default=os.environ.get("API_IMPORT_PLAN", ""))
     plan.add_argument("--budget", type=int, default=int(os.environ.get("API_DAILY_BUDGET", 95)))
+    user = sub.add_parser(
+        "create-user",
+        help="crea un utente e, se manca, il club (password: PROSPECTLENS_PASSWORD o prompt)",
+    )
+    user.add_argument("--org", required=True, help='nome del club, es. "US Esempio"')
+    user.add_argument("--email", required=True)
+    user.add_argument("--name", required=True, help="nome e cognome")
+    user.add_argument(
+        "--role", choices=["platform_admin", "org_admin", "scout"], default="org_admin"
+    )
+    sub.add_parser("openapi", help="stampa lo schema OpenAPI dell'API (contratto col frontend)")
     args = parser.parse_args(argv)
+    if args.cmd == "openapi":
+        from prospectlens.api.main import app
+
+        print(json.dumps(app.openapi(), indent=2, ensure_ascii=False, sort_keys=True))
+        return
+    if args.cmd == "create-user":
+        _create_user(args.org, args.email, args.name, args.role)
+        return
 
     settings = get_settings()
     cfg = load_sport(settings.config_dir)
@@ -124,6 +147,35 @@ def main(argv: list[str] | None = None) -> None:
             _compute(session, sport_id, cfg)
         if args.cmd == "worker":
             _worker(args.hour, sport_id, cfg)
+
+
+def _create_user(org_name: str, email: str, full_name: str, role: str) -> None:
+    from prospectlens.api.auth import hash_password
+    from prospectlens.db import models as m
+
+    password = os.environ.get("PROSPECTLENS_PASSWORD") or getpass.getpass("Password: ")
+    if len(password) < 12:
+        raise SystemExit("La password deve avere almeno 12 caratteri.")
+    slug = re.sub(r"[^a-z0-9]+", "-", org_name.lower()).strip("-")
+    with new_session() as session:
+        org = session.scalar(select(m.Organization).where(m.Organization.slug == slug))
+        if org is None:
+            org = m.Organization(name=org_name, slug=slug)
+            session.add(org)
+            session.flush()
+        if session.scalar(select(m.AppUser.id).where(m.AppUser.email == email.lower())):
+            raise SystemExit(f"Esiste già un utente {email}.")
+        session.add(
+            m.AppUser(
+                organization_id=org.id,
+                email=email.lower(),
+                full_name=full_name,
+                password_hash=hash_password(password),
+                role=role,
+            )
+        )
+        session.commit()
+    log.info("utente %s (%s) creato nel club %s", email, role, org_name)
 
 
 def parse_plan(text: str) -> list[tuple[list[int], int, bool]]:
