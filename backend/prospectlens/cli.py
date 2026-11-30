@@ -126,13 +126,16 @@ def main(argv: list[str] | None = None) -> None:
             _worker(args.hour, sport_id, cfg)
 
 
-def parse_plan(text: str) -> list[tuple[list[int], int]]:
-    """'138,942,943:2024; 136:2024' -> [([138, 942, 943], 2024), ([136], 2024)]."""
+def parse_plan(text: str) -> list[tuple[list[int], int, bool]]:
+    """'138:2024; 136:2024:details' -> [([138], 2024, False), ([136], 2024, True)].
+    `:details` scarica anche formazioni ed eventi, una richiesta per partita."""
     plan = []
     for item in text.strip().strip("'\"").replace("\n", ";").split(";"):
         if item.strip():
-            leagues, season = item.split(":")
-            plan.append(([int(x) for x in leagues.split(",")], int(season)))
+            leagues, season, *extra = item.strip().split(":")
+            if extra not in ([], ["details"]):
+                raise ValueError(f"voce del piano non valida: {item!r}")
+            plan.append(([int(x) for x in leagues.split(",")], int(season), bool(extra)))
     return plan
 
 
@@ -147,8 +150,10 @@ def _import_plan(session: Session, sport_id: int, plan_text: str, budget: int) -
     client = ApiFootballClient(
         api_key_from_env(), settings.cache_dir / "api-football", budget=budget
     )
-    for leagues, season in plan:
-        provider = ApiFootballProvider(client, [LeagueSeason(lg, season) for lg in leagues])
+    for leagues, season, details in plan:
+        provider = ApiFootballProvider(
+            client, [LeagueSeason(lg, season) for lg in leagues], match_details=details
+        )
         try:
             report = import_provider(session, provider, sport_id)
         except BudgetExhausted as exc:

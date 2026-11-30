@@ -51,6 +51,12 @@ Con il piano Free il piano predefinito (Serie C e Serie B, 3 stagioni) richiede 
 Se il budget di richieste finisce a metà, il comando si ferma senza importare la
 competizione incompleta: rilancialo il giorno dopo e riparte dalla cache.
 
+Il suffisso `:details` (es. `138,942,943:2024:details`) scarica anche formazioni, cambi ed
+eventi, una richiesta per partita: servono per la lente B e per i gol subiti in campo dei
+portieri. Per i 3 gironi di Serie C di una stagione sono 1.140 richieste, circa 12 giorni
+sul piano Free. Mettilo in fondo al piano, così le voci già scaricate si rileggono prima
+dalla cache.
+
 ## Struttura
 
 ```
