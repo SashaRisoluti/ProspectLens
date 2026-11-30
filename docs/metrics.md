@@ -111,26 +111,40 @@ sovrastimato.
 - **Precocità** (18-21 anni): percentile della quota minuti tra i nati nello stesso anno
   in tutte le competizioni della stagione.
 
-## 5. Lente A — Crescita rapida
+## 5. Lente A — Crescita rapida (salto di categoria)
 
-Per la stagione T si usano le stagioni valide (minuti ≥ `valid_season_minutes`, default
-900) nelle ultime `window_seasons` (default 4). Ne servono almeno `min_valid_seasons`
-(2), altrimenti: *storico insufficiente*.
+**Punteggio** = percentile, nel ruolo e nella stagione, della probabilità che la stagione
+dopo il giocatore giochi in una categoria superiore **con un'altra squadra** (modello nella
+sezione 9). Intervallo 5-95% dal bootstrap sui giocatori, convertito con la stessa scala.
+Si usa il percentile perché i salti sono rari (circa il 5% dei giocatori): una
+probabilità del 15% è già tra le più alte. La probabilità resta tra i componenti
+(`promotion_prob`).
 
-1. Pendenza del Livello sugli anni, minimi quadrati pesati per minuti; errore standard
-   con una varianza residua minima `noise_floor_sd²`.
-2. Shrinkage bayesiano verso la crescita attesa g(età, ruolo):
-   `pendenza* = (p/se² + g/τ²) / (1/se² + 1/τ²)`, τ = `prior_sd`.
-3. **Crescita oltre l'atteso** = `pendenza* − g`.
-4. **Salto di contesto**: somma degli aumenti di coefficiente di lega (> 0,05) tra
-   stagioni consecutive in cui il Livello non cala più di `jump_tolerance`.
-5. `grezzo = crescita oltre l'atteso + jump_weight × salto`; intervallo
-   `grezzo ± 1,645 × se*`.
-6. **Punteggio** 0-100: percentile del grezzo tra i giocatori con lo stesso macro-ruolo
-   nella stessa stagione; gli estremi dell'intervallo si convertono con la stessa scala.
+Perché non la pendenza del Livello (definizione della Fase 3). Sui dati reali 2022-2025:
 
-Affidabilità: bassa con 2 stagioni, media con 3 o più, alta con 3 o più e statistiche
-avanzate. Il segnale del valore di mercato (opzionale) non è ancora usato.
+- la pendenza ha correlazione −0,43 con la variazione del Livello della stagione dopo;
+- in Serie C le variazioni del Livello tra stagioni sono quasi tutto rumore (correlazione
+  tra variazioni consecutive −0,46; con rumore puro sarebbe −0,5);
+- chi è "salito" di recente tende a tornare indietro.
+
+Dettagli in [model-report.md](model-report.md). La pendenza, la crescita oltre l'atteso e
+il salto di contesto restano tra i componenti come descrizione del percorso:
+
+1. pendenza del Livello sugli anni (minimi quadrati pesati per minuti, almeno
+   `min_valid_seasons` stagioni valide), con shrinkage verso la crescita attesa per età e
+   ruolo;
+2. **crescita oltre l'atteso** = pendenza stimata − crescita attesa;
+3. **salto di contesto**: aumenti del coefficiente di lega tra stagioni in cui il Livello
+   non cala.
+
+Stato *non disponibile* quando:
+- la categoria superiore non è nei dati;
+- il Livello non ha metriche di prestazione;
+- i dati non bastano per stimare il modello.
+
+Affidabilità: media con una stagione valida, bassa sotto. Non dipende dall'affidabilità del
+Livello: è un modello verificato dal backtest, che usa il Livello come una variabile tra
+le altre.
 
 ## 6. Lente B — Impatto sui risultati
 
@@ -186,8 +200,9 @@ arriva nella Fase 6.
 
 ## 8. Affidabilità e dati usati
 
-L'affidabilità delle lenti A e C non supera mai quella del Livello della stessa stagione,
-perché si calcolano sul Livello. La lente B usa i risultati della squadra e resta com'è.
+L'affidabilità della lente C non supera mai quella del Livello della stessa stagione,
+perché si calcola sul Livello. Le lenti A (modello verificato dal backtest) e B (risultati
+della squadra) hanno regole proprie.
 
 Ogni punteggio salva `reliability` (alta, media, bassa) e `data_used`: tipi di dato della
 competizione, numero di metriche nel Livello, fonte, data dell'import, minuti. L'interfaccia
@@ -196,15 +211,26 @@ mostra sempre entrambi.
 ## 9. Salto di categoria
 
 Probabilità che la stagione dopo il giocatore giochi, come competizione principale, in
-una categoria superiore. Codice in `engine/promotion.py`, parametri in `engine.promotion`.
+una categoria superiore con un'altra squadra. È il punteggio della lente A. Codice in
+`engine/promotion.py`, parametri in `engine.promotion`.
 
 - **Etichetta** della riga (giocatore, stagione t): 1 se in t+1 la competizione principale
-  è di categoria superiore, 0 se è la stessa o inferiore. La riga è esclusa se in t+1 il
-  giocatore non compare nei dati, oppure se nei dati di t+1 non c'è una categoria superiore
-  alla sua (es. Serie B senza Serie A).
-- **Modello**: regressione logistica su età, età², Livello, percentile, Indice talento,
-  quota minuti, stagione valida, categoria e ruolo. Si addestra su tutte le righe con
-  etichetta; servono almeno `min_train_rows` righe e `min_positives` salti.
+  è di categoria superiore e la squadra è diversa, 0 se è la stessa categoria o inferiore.
+  La riga è esclusa:
+  - se il giocatore sale con la propria squadra promossa (nei dati reali sono 4 salti su
+    10, e dipendono dalla squadra);
+  - se in t+1 il giocatore non compare nei dati;
+  - se nei dati di t+1 non c'è una categoria superiore alla sua.
+- **Modello**: regressione logistica (L2, `regularization_c`, variabili standardizzate,
+  valori mancanti sostituiti dalla mediana). Variabili:
+  - età ed età²;
+  - Livello, percentile e Indice talento;
+  - quota minuti e stagione valida;
+  - categoria e ruolo;
+  - punti a partita e posizione in classifica della squadra.
+
+  Servono almeno `min_train_rows` righe e `min_positives` salti. Un gradient boosting
+  provato sugli stessi dati non ha fatto meglio.
 - **Dove si mostra**: solo dove la categoria superiore è nei dati e il Livello contiene
   almeno una metrica di prestazione. Ai portieri di Serie C, che hanno solo minuti e
   cartellini, non si mostra: il backtest dice che lì il modello non batte il solo Livello.

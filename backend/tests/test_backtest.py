@@ -25,7 +25,8 @@ def test_backtest_on_mock(db: Session, cfg: SportConfig, tmp_path: Path) -> None
 
     assert len(result["folds"]) == 1  # 3 stagioni: una sola stagione di prova (la centrale)
     assert result["data"] and all(d["source"] == "mock" for d in result["data"])
-    for key in ("promotion", "growth_promotion", "longevity"):
+    assert set(result["team_promotions"]) == {"same_team", "other_team"}
+    for key in ("promotion", "longevity"):
         s = result[key]
         assert s["n"] > 0, key
         if "auc" in s:

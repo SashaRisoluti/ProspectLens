@@ -23,56 +23,44 @@ semplice. **Brier** più basso è meglio; si confronta con il tasso medio senza 
 
 ## Risultati
 
-### Salto di categoria (modello)
+### Lente A: salto di categoria cambiando squadra
 
 | Misura | Valore |
 |---|---|
-| Previsioni con esito | 1098 (positivi 107, tasso 9,7%) |
-| AUC | 0,727 |
-| AUC del riferimento (solo Livello) | 0,644 |
-| Brier | 0,081 |
-| Brier del tasso medio (nessun modello) | 0,088 |
-| Positivi tra i primi 20 per stagione | 55,0% |
+| Previsioni con esito | 1050 (positivi 59, tasso 5,6%) |
+| AUC | 0,799 |
+| AUC del riferimento (solo Livello) | 0,635 |
+| Brier | 0,049 |
+| Brier del tasso medio (nessun modello) | 0,053 |
+| Positivi tra i primi 20 per stagione | 25,0% |
 
 Per ruolo (AUC solo con almeno 5 esiti di ogni tipo):
 
 | Ruolo | Righe | Positivi | AUC | AUC riferimento |
 |---|---|---|---|---|
-| DF | 424 | 49 | 0,734 | 0,656 |
-| FW | 292 | 20 | 0,747 | 0,625 |
-| MF | 382 | 38 | 0,729 | 0,637 |
+| DF | 405 | 30 | 0,814 | 0,660 |
+| FW | 282 | 10 | 0,842 | 0,628 |
+| MF | 363 | 19 | 0,777 | 0,598 |
 
 Calibrazione (fasce di probabilità prevista):
 
 | Prevista | Osservata | Righe |
 |---|---|---|
-| 2,5% | 2,7% | 220 |
-| 4,5% | 4,6% | 219 |
-| 6,7% | 6,8% | 220 |
-| 9,7% | 12,3% | 219 |
-| 18,0% | 22,3% | 220 |
+| 0,4% | 0,5% | 210 |
+| 1,4% | 1,0% | 210 |
+| 3,2% | 3,3% | 210 |
+| 6,3% | 8,6% | 210 |
+| 15,0% | 14,8% | 210 |
 
-### Lente A: punteggio e salto di categoria
+Salti di categoria osservati: 127 cambiando squadra, 90 con la propria squadra promossa (esclusi:
+dipendono dalla squadra, non dal giocatore).
 
-| Misura | Valore |
-|---|---|
-| Previsioni con esito | 590 (positivi 68, tasso 11,5%) |
-| AUC | 0,588 |
-| AUC del riferimento (solo Livello) | 0,638 |
-| Positivi tra i primi 20 per stagione | 35,0% |
+### Pendenza del Livello (solo descrittiva)
 
-Per ruolo (AUC solo con almeno 5 esiti di ogni tipo):
+Perché la lente A non usa la pendenza del Livello: correlazione tra pendenza fino a t
+e variazione del Livello da t a t+1.
 
-| Ruolo | Righe | Positivi | AUC | AUC riferimento |
-|---|---|---|---|---|
-| DF | 231 | 27 | 0,556 | 0,662 |
-| FW | 140 | 10 | 0,642 | 0,545 |
-| GK | 33 | 6 | 0,580 | 0,722 |
-| MF | 186 | 25 | 0,607 | 0,643 |
-
-### Lente A: punteggio e variazione del Livello nella stagione dopo
-
-Correlazione di Spearman tra punteggio e variazione del Livello: **-0,432**
+Correlazione di Spearman tra pendenza e variazione del Livello: **-0,432**
 su 632 giocatori con due stagioni valide consecutive. Riferimento (solo Livello
 basso, per la regressione alla media): 0,498.
 

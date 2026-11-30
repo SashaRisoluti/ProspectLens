@@ -221,15 +221,15 @@ goals:
   - code: growth
     letter: A
     name_it: Crescita rapida
-    tagline_it: Chi sta salendo più in fretta di quanto l'età farebbe prevedere.
-    requires: [player_stats_basic]
-    min_valid_seasons: 2
+    tagline_it: Chi ha più probabilità di essere preso da un club di categoria superiore la prossima stagione.
+    requires: [player_stats_basic, results]
+    min_valid_seasons: 2               # solo per la pendenza del Livello, mostrata come descrizione
     default_sort: growth_score
-    columns: [growth_score, level_slope, growth_vs_expected, context_jump, seasons_observed]
+    columns: [growth_score, promotion_prob, team_rank, growth_vs_expected, seasons_observed]
     suggested_filters: {age_max: 21}
-    measures_it: La velocità con cui il Livello del giocatore aumenta, al netto della forza della lega e rispetto ai coetanei dello stesso ruolo.
-    not_measures_it: Il livello attuale assoluto, il valore di mercato, le qualità caratteriali.
-    when_to_trust_it: "Con almeno 3 stagioni valide e minuti sopra soglia; con 2 stagioni l'affidabilità è bassa. Attenzione: sui dati reali 2022-2025 il punteggio non ha anticipato la crescita della stagione successiva (docs/model-report.md). Usalo per descrivere il percorso, non come previsione."
+    measures_it: "Quanto è probabile che la prossima stagione il giocatore giochi in una categoria superiore con un'altra squadra. Il punteggio è il percentile tra i giocatori dello stesso ruolo (90 = più probabile del 90% di loro); la probabilità vera è nei dettagli. Il modello usa età, Livello, Indice talento, minuti, ruolo e forza della sua squadra, ed è verificato sulle stagioni passate."
+    not_measures_it: Le promozioni con la propria squadra, il valore di mercato, le qualità caratteriali. Non c'è dove la categoria superiore non è nei dati (es. Serie B senza Serie A) né per i portieri di Serie C.
+    when_to_trust_it: "Sui dati reali ha distinto bene chi è salito da chi no (AUC 0,80; docs/model-report.md), ma su una sola stagione di prova. Affidabilità media con una stagione valida (900 minuti), bassa sotto."
   - code: impact
     letter: B
     name_it: Impatto sui risultati
@@ -285,7 +285,7 @@ glossary:
   - name_it: On/off
     description_it: Confronto tra i risultati della squadra con il giocatore in campo e senza di lui.
   - name_it: Salto di categoria
-    description_it: Probabilità che la stagione dopo il giocatore giochi in una categoria superiore, stimata da età, Livello, Indice talento, minuti e ruolo. Validata sulle stagioni passate (docs/model-report.md). Non disponibile dove la categoria superiore non è nei dati o dove il Livello non ha metriche di prestazione (es. portieri di Serie C).
+    description_it: Probabilità che la stagione dopo il giocatore giochi in una categoria superiore con un'altra squadra, stimata da età, Livello, Indice talento, minuti, ruolo e forza della squadra. Conta solo chi sale cambiando squadra, non le promozioni con la propria squadra. È il punteggio della lente A, validato sulle stagioni passate (docs/model-report.md). Non disponibile dove la categoria superiore non è nei dati o dove il Livello non ha metriche di prestazione (es. portieri di Serie C).
   - name_it: Stagione valida
     description_it: Stagione con almeno 900 minuti giocati. Solo queste contano per crescita e longevità.
 
@@ -315,3 +315,4 @@ engine:
     regularization_c: 0.5
     min_train_rows: 200           # sotto: modello non addestrato, probabilità non mostrata
     min_positives: 20
+    bootstrap: 30

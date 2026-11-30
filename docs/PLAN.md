@@ -531,3 +531,14 @@ della fase).
   risultare un po' più alto di quello vero.
 - I dati reali vanno usati solo internamente finché la licenza del fornitore non è
   verificata.
+
+**Decisione sulla lente A (30 novembre 2026):** opzione 1.
+- Il punteggio della lente A è il percentile, nel ruolo e nella stagione, della
+  probabilità di salire di categoria **cambiando squadra**. Le promozioni con la propria
+  squadra sono escluse dall'etichetta: sono 4 salti su 10 e dipendono dalla squadra, non dal
+  giocatore.
+- Variabili aggiunte: punti a partita e posizione in classifica della squadra.
+- Sui dati reali: AUC 0,80 contro 0,64 del solo Livello, Brier 0,049 contro 0,053,
+  calibrazione buona.
+- Pendenza, crescita oltre l'atteso e salto di contesto restano tra i componenti, come
+  descrizione del percorso.

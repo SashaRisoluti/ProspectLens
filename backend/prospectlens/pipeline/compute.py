@@ -26,7 +26,7 @@ from prospectlens.engine.context import (
 )
 from prospectlens.engine.impact import REQUIRED, impact_by_team
 from prospectlens.engine.lenses import growth_lens, longevity_lens
-from prospectlens.engine.promotion import promotion_probabilities
+from prospectlens.engine.promotion import promotion_scores
 
 log = logging.getLogger(__name__)
 ENGINE_VERSION = "engine-0.1"
@@ -77,12 +77,21 @@ def load_stats(session: Session, sport_id: int, cfg: SportConfig) -> pd.DataFram
     team_games = _read(
         session,
         """
-        SELECT team_id, competition_id, season_id, count(*) AS n FROM (
-          SELECT home_team_id AS team_id, competition_id, season_id FROM match
-           WHERE matchday IS NOT NULL
-          UNION ALL SELECT away_team_id, competition_id, season_id FROM match
-           WHERE matchday IS NOT NULL) t
+        SELECT team_id, competition_id, season_id, count(*) AS n, avg(pts) AS team_ppg FROM (
+          SELECT home_team_id AS team_id, competition_id, season_id,
+                 CASE WHEN home_goals > away_goals THEN 3 WHEN home_goals = away_goals THEN 1
+                      WHEN home_goals < away_goals THEN 0 END AS pts
+            FROM match WHERE matchday IS NOT NULL
+          UNION ALL
+          SELECT away_team_id, competition_id, season_id,
+                 CASE WHEN away_goals > home_goals THEN 3 WHEN home_goals = away_goals THEN 1
+                      WHEN away_goals < home_goals THEN 0 END
+            FROM match WHERE matchday IS NOT NULL) t
         GROUP BY 1, 2, 3""",
+    )
+    # posizione in classifica nel girone (1 = prima), per il modello di salto di categoria
+    team_games["team_rank"] = team_games.groupby(["competition_id", "season_id"])["team_ppg"].rank(
+        ascending=False, method="min"
     )
     df = df.merge(team_games, on=["team_id", "competition_id", "season_id"], how="left")
     # in Serie C invece le statistiche includono i playoff: il totale della squadra non è mai
@@ -141,6 +150,9 @@ def aggregate_player_seasons(rows: pd.DataFrame, cfg: SportConfig) -> pd.DataFra
     )
     ps = primary[
         [
+            "team_id",
+            "team_ppg",
+            "team_rank",
             "competition_id",
             "comp_level",
             "season_year",
@@ -206,10 +218,11 @@ def compute(session: Session, sport_id: int, cfg: SportConfig) -> dict[str, int]
         ps["level"].notna().sum(),
         curves.describe(),
     )
-    ps["promotion_prob"] = promotion_probabilities(ps, cfg)
+    promo = promotion_scores(ps, cfg)
+    ps["promotion_prob"] = promo["prob"]
 
     goal_rows = [
-        _score_growth(ps, curves, cfg),
+        _score_growth(ps, curves, promo, cfg),
         _score_impact(session, ps, rows, cfg),
         _score_longevity(ps, cfg),
     ]
@@ -270,8 +283,49 @@ def _to_percentiles(df: pd.DataFrame) -> pd.DataFrame:
     return df
 
 
-def _score_growth(ps: pd.DataFrame, curves: Any, cfg: SportConfig) -> pd.DataFrame:
-    df = _to_percentiles(growth_lens(ps, curves, cfg))
+def _score_growth(
+    ps: pd.DataFrame, curves: Any, promo: pd.DataFrame, cfg: SportConfig
+) -> pd.DataFrame:
+    """Lente A = probabilità di salire di categoria cambiando squadra (engine/promotion.py).
+    Punteggio = percentile della probabilità nel ruolo e stagione, come le altre lenti: i
+    salti sono rari (circa 5%), e una probabilità del 15% è già tra le più alte. La
+    probabilità resta tra i componenti. La pendenza del Livello resta solo descrittiva: il
+    backtest mostra che da sola non anticipa la crescita."""
+    slope = {
+        (r.player_id, r.season_id): r.components for r in growth_lens(ps, curves, cfg).itertuples()
+    }
+    top = ps["comp_level"].min()
+    out = []
+    for i, r in ps.iterrows():
+        comps = dict(slope.get((r["player_id"], r["season_id"]), {}))
+        prob, lo, hi = promo.loc[i, "prob"], promo.loc[i, "lo"], promo.loc[i, "hi"]
+        row = {"player_id": r["player_id"], "season_id": r["season_id"], "macro": r["macro"]}
+        if np.isfinite(prob):
+            comps |= {"promotion_prob": round(float(prob), 4), "team_rank": r["team_rank"]}
+            out.append(
+                row
+                | {
+                    "status": "ok",
+                    "reliability": "medium" if r["valid"] else "low",
+                    "raw": prob,
+                    "ci_low_raw": lo,
+                    "ci_high_raw": hi,
+                    "components": comps,
+                }
+            )
+            continue
+        if r["comp_level"] == top:
+            comps["reason"] = "categoria superiore non presente nei dati"
+        elif not r["level_perf_n"]:
+            comps["reason"] = "Livello senza metriche di prestazione"
+        else:
+            comps["reason"] = "dati insufficienti per stimare il modello"
+        out.append(
+            row
+            | {"status": "not_available", "reliability": "low", "raw": np.nan,
+               "ci_low_raw": np.nan, "ci_high_raw": np.nan, "components": comps}
+        )  # fmt: skip
+    df = _to_percentiles(pd.DataFrame(out))
     df["goal_code"] = "growth"
     return df
 
@@ -400,9 +454,10 @@ RANK = {"low": 0, "medium": 1, "high": 2}
 
 
 def _lens_reliability(goal_code: str, lens: str, level: str) -> str:
-    """Crescita e longevità si calcolano sul Livello: non possono essere più affidabili di
-    lui. L'impatto usa i risultati della squadra, non il Livello."""
-    if goal_code == "impact":
+    """La longevità si calcola sul Livello: non può essere più affidabile di lui. L'impatto
+    usa i risultati della squadra; la crescita è un modello validato dal backtest, che usa
+    il Livello come una delle variabili."""
+    if goal_code in ("impact", "growth"):
         return lens
     return min(lens, level, key=RANK.__getitem__)
 

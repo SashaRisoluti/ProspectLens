@@ -48,12 +48,25 @@ def test_compute_on_mock_data(db: Session, cfg: SportConfig) -> None:
     assert all(s.ci_low <= s.ci_high for s in scores if s.ci_low is not None)
     assert all("source" in s.data_used for s in scores)
 
-    assert [s.status for s in _goal(db, "case-oneseason", "growth")] == ["insufficient_history"]
+    # lente A = salto di categoria: basta una stagione; la pendenza (descrittiva) no
+    one = _goal(db, "case-oneseason", "growth")
+    assert [s.status for s in one] == ["ok"] and "slope" not in one[0].components
+    assert 0 < one[0].components["promotion_prob"] < 1
+    comp_id = m.PlayerGoalScore.data_used["competition_id"].as_integer()
+    top = db.scalars(
+        select(m.PlayerGoalScore)
+        .join(m.Competition, m.Competition.id == comp_id)
+        .where(m.PlayerGoalScore.goal_code == "growth", m.Competition.level == 1)
+    ).all()
+    assert top and {s.status for s in top} == {"not_available"}
+    assert {s.components["reason"] for s in top} == {"categoria superiore non presente nei dati"}
     assert {s.status for s in _goal(db, "case-nolineup", "impact")} == {"not_available"}
     # pochi o zero minuti: nessun punteggio "ok"
     assert "ok" not in {s.status for s in _goal(db, "case-lowminutes", "longevity")}
     growth = _goal(db, "case-growth", "growth")[-1]
-    assert growth.status == "ok" and growth.score is not None and growth.score > 50
+    assert growth.status == "ok" and growth.score is not None
+    assert growth.ci_low is not None and growth.ci_low <= growth.score <= growth.ci_high
+    assert "slope" in growth.components  # percorso descrittivo con più stagioni
     steady = _goal(db, "case-steady", "longevity")[-1]
     assert steady.components["seasons_above_threshold"] >= 2
 
@@ -161,7 +174,8 @@ def test_unrecorded_stat_is_missing(db: Session, cfg: SportConfig) -> None:
 def test_lens_reliability_capped_by_level() -> None:
     from prospectlens.pipeline.compute import _lens_reliability
 
-    assert _lens_reliability("growth", "medium", "low") == "low"
+    assert _lens_reliability("longevity", "medium", "low") == "low"
     assert _lens_reliability("longevity", "high", "medium") == "medium"
-    assert _lens_reliability("growth", "low", "high") == "low"
+    assert _lens_reliability("longevity", "low", "high") == "low"
+    assert _lens_reliability("growth", "medium", "low") == "medium"  # modello validato
     assert _lens_reliability("impact", "high", "low") == "high"  # non usa il Livello

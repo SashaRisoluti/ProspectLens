@@ -126,8 +126,7 @@ def run_backtest(session: Session, sport_id: int, cfg: SportConfig) -> dict[str,
             ]
         }
     )
-    promo = Binary("salto di categoria")
-    growth_promo = Binary("lente A e salto di categoria")
+    promo = Binary("lente A: salto di categoria cambiando squadra")
     longevity = Binary("lente C e sopra soglia la stagione dopo")
     growth_delta: list[tuple[float, float, float]] = []  # (punteggio, Livello t, delta)
     years = sorted(full["season_year"].unique())
@@ -152,7 +151,6 @@ def run_backtest(session: Session, sport_id: int, cfg: SportConfig) -> dict[str,
         g = growth_lens(ps_t, curves_t, cfg)
         g = g[(g["status"] == "ok") & g["season_id"].isin(cur["season_id"])]
         gm = cur.merge(g[["player_id", "raw"]], on="player_id", how="inner")
-        growth_promo.add(gm["raw"], gm["level"], gm["promoted"], int(t), gm["macro"])
         both = gm[
             gm["delta_level"].notna() & gm["valid"] & gm["valid_next"].fillna(False).astype(bool)
         ]
@@ -176,11 +174,23 @@ def run_backtest(session: Session, sport_id: int, cfg: SportConfig) -> dict[str,
         "data": _describe(full),
         "folds": folds,
         "promotion": promo.summary(probabilistic=True),
-        "growth_promotion": growth_promo.summary(probabilistic=False),
+        "team_promotions": _team_promotions(full),
         "growth_delta": growth_stats,
         "longevity": longevity.summary(probabilistic=True),
         "impact_stability": _impact_stability(session),
     }
+
+
+def _team_promotions(full: pd.DataFrame) -> dict[str, int]:
+    """Salti di categoria con la propria squadra (esclusi dall'etichetta) e cambiando squadra."""
+    nxt = full[["player_id", "season_year", "comp_level", "team_id"]].copy()
+    nxt["season_year"] -= 1
+    m = full[["player_id", "season_year", "comp_level", "team_id"]].merge(
+        nxt, on=["player_id", "season_year"], suffixes=("", "_next")
+    )
+    up = m[m["comp_level_next"] < m["comp_level"]]
+    same = int((up["team_id"] == up["team_id_next"]).sum())
+    return {"same_team": same, "other_team": len(up) - same}
 
 
 def _describe(full: pd.DataFrame) -> list[dict[str, Any]]:
@@ -305,17 +315,23 @@ def write_report(result: dict[str, Any], path: Path, dataset: str) -> None:
         "",
         "## Risultati",
         "",
-        *_binary_md("Salto di categoria (modello)", r["promotion"], "solo Livello", True),
         *_binary_md(
-            "Lente A: punteggio e salto di categoria", r["growth_promotion"], "solo Livello", False
+            "Lente A: salto di categoria cambiando squadra", r["promotion"], "solo Livello", True
         ),
-        "### Lente A: punteggio e variazione del Livello nella stagione dopo",
+        f"Salti di categoria osservati: {r['team_promotions']['other_team']} cambiando squadra, "
+        f"{r['team_promotions']['same_team']} con la propria squadra promossa (esclusi:",
+        "dipendono dalla squadra, non dal giocatore).",
+        "",
+        "### Pendenza del Livello (solo descrittiva)",
+        "",
+        "Perché la lente A non usa la pendenza del Livello: correlazione tra pendenza fino a t",
+        "e variazione del Livello da t a t+1.",
         "",
     ]
     g = r["growth_delta"]
     if "spearman" in g:
         lines += [
-            "Correlazione di Spearman tra punteggio e variazione del Livello: "
+            "Correlazione di Spearman tra pendenza e variazione del Livello: "
             f"**{_f(g['spearman'])}**",
             f"su {g['n']} giocatori con due stagioni valide consecutive. Riferimento (solo Livello",
             f"basso, per la regressione alla media): {_f(g['spearman_base'])}.",

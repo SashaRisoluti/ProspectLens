@@ -127,6 +127,7 @@ class PromotionParams(_Strict):
     regularization_c: float = 0.5
     min_train_rows: int = 200  # sotto: modello non addestrato, probabilità non mostrata
     min_positives: int = 20
+    bootstrap: int = 30  # ricampionamenti dei giocatori per l'intervallo 5-95%
 
 
 class EngineConfig(_Strict):

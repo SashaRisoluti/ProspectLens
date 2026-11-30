@@ -231,7 +231,6 @@ function Results({ s, set }: { s: SearchState; set: (p: Partial<SearchState>) =>
   const pages = data ? Math.max(1, Math.ceil(data.total / PAGE_SIZE)) : 1;
   const level = glossary("Livello");
   const talent = glossary("Indice talento");
-  const promotion = glossary("Salto di categoria");
 
   return (
     <section aria-labelledby="results-title" className="space-y-3">
@@ -258,7 +257,7 @@ function Results({ s, set }: { s: SearchState; set: (p: Partial<SearchState>) =>
       ) : (
         data && (
           <div className={cn("overflow-x-auto rounded-lg border border-border bg-surface", loading && "opacity-60")}>
-            <table className="w-full min-w-[1000px] text-sm">
+            <table className="w-full min-w-[900px] text-sm">
               <caption className="sr-only">{t("title")}</caption>
               <thead className="border-b border-border bg-surface-2 text-xs text-muted">
                 <tr>
@@ -268,7 +267,6 @@ function Results({ s, set }: { s: SearchState; set: (p: Partial<SearchState>) =>
                   <SortHeader column="minutes" label={tc("minutes")} s={s} set={set} />
                   <SortHeader column="level" label={tc("level")} s={s} set={set} help={level && <HelpTip term={level.name_it} description={level.description_it} />} />
                   <SortHeader column="talent_index" label={tc("talent")} s={s} set={set} help={talent && <HelpTip term={talent.name_it} description={talent.description_it} />} />
-                  <SortHeader column="promotion" label={tc("promotion")} s={s} set={set} help={promotion && <HelpTip term={promotion.name_it} description={promotion.description_it} />} />
                   <SortHeader
                     column="score"
                     label={`${tc("score")} ${goal?.letter ?? ""}`.trim()}
@@ -309,9 +307,6 @@ function Results({ s, set }: { s: SearchState; set: (p: Partial<SearchState>) =>
                       <td className="px-3 py-[var(--row-py)] tabular-nums">{fmtNumber(p.minutes) ?? "—"}</td>
                       <td className="px-3 py-[var(--row-py)] tabular-nums">{fmtLevel(p.level) ?? <NotAvailable />}</td>
                       <td className="px-3 py-[var(--row-py)]">{p.talent_index != null ? <PercentileChip value={p.talent_index} /> : <NotAvailable />}</td>
-                      <td className="px-3 py-[var(--row-py)] tabular-nums">
-                        {p.promotion_prob != null ? `${fmtNumber(p.promotion_prob * 100)}%` : <NotAvailable />}
-                      </td>
                       <td className="px-3 py-[var(--row-py)]">
                         {lens ? <ScoreCell lens={lens} /> : p.score != null ? <PercentileChip value={p.score} /> : <NotAvailable status="insufficient_history" />}
                       </td>

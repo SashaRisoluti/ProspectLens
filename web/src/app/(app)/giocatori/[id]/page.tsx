@@ -24,7 +24,7 @@ import { fmtAge, fmtLevel, fmtNumber } from "@/lib/format";
 import { useApi } from "@/lib/use-api";
 
 const COMPONENT_KEYS: Record<LensCode, string[]> = {
-  growth: ["growth_vs_expected", "context_jump", "seasons_used"],
+  growth: ["promotion_prob", "team_rank", "growth_vs_expected", "context_jump", "seasons_used"],
   impact: ["adjusted_impact", "onoff_goal_diff_p90", "onoff_ppm", "decisive_points_p90", "rank_in_team"],
   longevity: ["seasons_above_threshold", "consistency", "availability", "seasons_observed"],
 };
@@ -56,6 +56,9 @@ function LensCards({ season }: { season: SeasonDetail }) {
                 <ScoreCell lens={lens} />
                 <ReliabilityBadge level={lens.score != null ? lens.reliability : null} />
               </div>
+              {lens.score == null && typeof comps.reason === "string" && (
+                <p className="mt-2 text-xs text-muted">{comps.reason}.</p>
+              )}
               {lens.score != null && (
                 <dl className="mt-3 space-y-1 text-xs" aria-label={t("why")}>
                   {COMPONENT_KEYS[code]
@@ -64,7 +67,11 @@ function LensCards({ season }: { season: SeasonDetail }) {
                       <div key={k} className="flex justify-between gap-2">
                         <dt className="text-muted">{tc(k)}</dt>
                         <dd className="tabular-nums">
-                          {typeof comps[k] === "number" ? fmtNumber(comps[k] as number, Number.isInteger(comps[k]) ? 0 : 2) : String(comps[k])}
+                          {k === "promotion_prob"
+                            ? `${fmtNumber((comps[k] as number) * 100, 1)}%`
+                            : typeof comps[k] === "number"
+                              ? fmtNumber(comps[k] as number, Number.isInteger(comps[k]) ? 0 : 2)
+                              : String(comps[k])}
                         </dd>
                       </div>
                     ))}
@@ -165,7 +172,6 @@ export default function ProfilePage() {
   });
   const level = config.glossary.find((g) => g.name_it === "Livello");
   const talent = config.glossary.find((g) => g.name_it === "Indice talento");
-  const promotion = config.glossary.find((g) => g.name_it === "Salto di categoria");
 
   return (
     <div className="space-y-6">
@@ -216,7 +222,7 @@ export default function ProfilePage() {
         <p className="text-muted">{t("no_data")}</p>
       ) : (
         <>
-          <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <section className="grid gap-3 sm:grid-cols-3">
             <div className="rounded-lg border border-border bg-surface p-4">
               <p className="flex items-center gap-1 text-sm text-muted">
                 {t("level")} {level && <HelpTip term={level.name_it} description={level.description_it} />}
@@ -229,16 +235,6 @@ export default function ProfilePage() {
                 {t("talent")} {talent && <HelpTip term={talent.name_it} description={talent.description_it} />}
               </p>
               <p className="mt-1">{season.row.talent_index != null ? <PercentileChip value={season.row.talent_index} className="text-xl" /> : <NotAvailable />}</p>
-            </div>
-            <div className="rounded-lg border border-border bg-surface p-4">
-              <p className="flex items-center gap-1 text-sm text-muted">
-                {t("promotion")} {promotion && <HelpTip term={promotion.name_it} description={promotion.description_it} />}
-              </p>
-              {season.row.promotion_prob != null ? (
-                <p className="mt-1 text-2xl font-semibold tabular-nums">{fmtNumber(season.row.promotion_prob * 100)}%</p>
-              ) : (
-                <p className="mt-1 text-sm text-muted">{t("promotion_na")}</p>
-              )}
             </div>
             <div className="rounded-lg border border-border bg-surface p-4 text-sm">
               <p className="text-muted">{t("data_used")}</p>

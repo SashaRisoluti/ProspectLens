@@ -89,8 +89,7 @@
     "score": "Punteggio",
     "reliability": "Affidabilità",
     "seasons": "Stagioni",
-    "actions": "Azioni",
-    "promotion": "Salto di cat."
+    "actions": "Azioni"
   },
   "legend": {
     "title": "Legenda",
@@ -107,7 +106,7 @@
   },
   "na": {
     "not_available": "Non disponibile",
-    "not_available_hint": "Questa competizione non ha formazioni e cambi: la lente non si può calcolare.",
+    "not_available_hint": "Il punteggio non si può calcolare per questo giocatore: apri il profilo per il motivo.",
     "insufficient_history": "Storico insufficiente",
     "insufficient_history_hint": "Servono più stagioni o più minuti per calcolare questo punteggio.",
     "missing": "Dato non disponibile",
@@ -173,9 +172,7 @@
       "right": "destro",
       "left": "sinistro",
       "both": "ambidestro"
-    },
-    "promotion": "Salto di categoria",
-    "promotion_na": "Non stimabile: la categoria superiore non è nei dati."
+    }
   },
   "comp": {
     "growth_vs_expected": "Crescita oltre l'atteso",
@@ -189,7 +186,10 @@
     "seasons_above_threshold": "Stagioni sopra soglia",
     "consistency": "Costanza (deviazione standard)",
     "availability": "Disponibilità",
-    "seasons_observed": "Stagioni osservate"
+    "seasons_observed": "Stagioni osservate",
+    "promotion_prob": "Probabilità di salto",
+    "team_rank": "Posizione della squadra",
+    "reason": "Motivo"
   },
   "charts": {
     "radar_title": "Profilo contro la mediana",
