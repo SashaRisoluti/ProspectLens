@@ -199,7 +199,11 @@ def impact_by_team(
     minutes = a.assign(minutes=a["minute_out"] - a["minute_in"])
     out = []
     for (team, comp, season), s in seg.groupby(["team_id", "competition_id", "season_id"]):
-        tm = long[(long["team_id"] == team) & (long["season_id"] == season)]
+        # solo partite con la formazione della squadra: le altre non dicono chi era in campo
+        with_lineup = minutes.loc[minutes["team_id"] == team, "match_id"]
+        tm = long[
+            (long["team_id"] == team) & (long["season_id"] == season) & long["id"].isin(with_lineup)
+        ]
         tm = tm.rename(columns={"id": "match_id", "pts": "points"})[["match_id", "points"]]
         mins = minutes[(minutes["team_id"] == team) & minutes["match_id"].isin(tm["match_id"])]
         for r in team_impact(s, tm, mins, cfg, rng):

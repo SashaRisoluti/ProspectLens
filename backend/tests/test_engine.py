@@ -329,3 +329,33 @@ def test_onoff_and_ridge_find_the_impact_player(cfg: SportConfig) -> None:
     assert 0 < star["onoff_goal_diff_p90"] < star["onoff_goal_diff_p90_raw"]  # shrinkage
     assert star["rank_in_team"] == 1
     assert star["ci_low"] < star["adjusted_impact"] < star["ci_high"]
+
+
+def test_impact_ignores_matches_without_lineups(cfg: SportConfig) -> None:
+    # Serie C reale: un terzo delle partite non ha formazioni. Non contano come "fuori"
+    from prospectlens.engine.impact import impact_by_team
+
+    def run(extra: bool) -> pd.DataFrame:
+        results = [(2, 0), (1, 1), (0, 1), (3, 1)] + ([(0, 3)] if extra else [])
+        matches = pd.DataFrame(
+            [
+                {"id": i, "competition_id": 1, "season_id": 1, "home_team_id": 1,
+                 "away_team_id": 2, "home_goals": h, "away_goals": a}
+                for i, (h, a) in enumerate(results, 1)
+            ]
+        )  # fmt: skip
+        apps = pd.DataFrame(
+            [
+                {"match_id": i, "player_id": p, "team_id": t, "minute_in": 0, "minute_out": 90}
+                for i in range(1, 5)
+                for p, t in [(10, 1), (11 if i <= 2 else 12, 1), (20, 2), (21, 2)]
+            ]
+        )
+        goals = pd.DataFrame(
+            columns=["match_id", "team_id", "player_id", "related_player_id", "minute", "type"]
+        )
+        return impact_by_team(matches, apps, goals, {(1, 1)}, cfg).set_index("player_id")
+
+    base, with_extra = run(False), run(True)
+    for col in ("onoff_ppm_raw", "off_minutes", "on_minutes"):
+        assert with_extra.loc[11, col] == base.loc[11, col], col
