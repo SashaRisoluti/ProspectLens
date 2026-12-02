@@ -30,6 +30,7 @@ from prospectlens.providers.base import (
     SeasonRec,
     SquadEntryRec,
     TeamRec,
+    TransferRec,
 )
 
 log = logging.getLogger(__name__)
@@ -101,6 +102,7 @@ class ApiFootballProvider(DataProvider):
         targets: list[LeagueSeason],
         match_details: bool = False,
         max_pages: int = 3,  # limite del piano Free per l'elenco giocatori
+        transfers: bool = False,
     ) -> None:
         """match_details: scarica formazioni ed eventi, una richiesta per partita (sul piano
         Free circa 380 per girone). Senza: solo risultati e statistiche stagionali."""
@@ -108,6 +110,7 @@ class ApiFootballProvider(DataProvider):
         self.targets = targets
         self.match_details = match_details
         self.max_pages = max_pages
+        self.transfers = transfers  # una richiesta per squadra (/transfers?team=)
 
     def bundles(self) -> Iterator[SeasonBundle]:
         leagues = self.client.get("leagues", {"country": "Italy"}, ttl=timedelta(days=7))
@@ -178,6 +181,10 @@ class ApiFootballProvider(DataProvider):
                 if start and pid in players:
                     # shortcut: una riga per partita saltata, non per periodo di infortunio
                     b.injuries.append(InjuryRec(pid, start, None, row["player"].get("reason")))
+        if self.transfers:
+            for team in sorted(teams):
+                body = self.client.get("transfers", {"team": team}, ttl=timedelta(days=30))
+                b.transfers += _transfers(self._ok(body))
         b.teams = list(teams.values())
         b.players = list(players.values())
         types = {"results"} if done else set()
@@ -398,3 +405,41 @@ def _season_values(s: dict[str, Any]) -> dict[str, float]:
     # passes.accuracy non è usato: nel fornitore è ambiguo (conteggio o percentuale)
     values |= {k: v for k, v in advanced.items() if v is not None}
     return values
+
+
+def _transfer_type(raw: str | None) -> str:
+    t = (raw or "").strip().lower()
+    if "back" in t or "end of loan" in t:
+        return "end_of_loan"
+    if "loan" in t:
+        return "loan"
+    if t.startswith("free"):
+        return "free"
+    if "€" in t or "transfer" in t or any(ch.isdigit() for ch in t):
+        return "transfer"
+    return "unknown"
+
+
+def _transfers(rows: list[dict[str, Any]]) -> list[TransferRec]:
+    """Risposta di /transfers: per giocatore, l'elenco dei suoi trasferimenti."""
+    out = []
+    for row in rows:
+        pid = str((row.get("player") or {}).get("id") or "")
+        for t in row.get("transfers") or []:
+            on = _date(t.get("date"))
+            teams = t.get("teams") or {}
+            src, dst = teams.get("out") or {}, teams.get("in") or {}
+            if not pid or on is None or not dst.get("name"):
+                continue
+            out.append(
+                TransferRec(
+                    pid,
+                    on,
+                    _transfer_type(t.get("type")),
+                    src.get("name") or "",
+                    dst["name"],
+                    str(src["id"]) if src.get("id") else None,
+                    str(dst["id"]) if dst.get("id") else None,
+                )
+            )
+    return out

@@ -32,7 +32,7 @@ def test_compute_on_mock_data(db: Session, cfg: SportConfig) -> None:
 
     n_stats = db.scalar(select(func.count()).select_from(m.PlayerSeasonStats))
     assert result["player_seasons"] == db.scalar(select(func.count()).select_from(m.PlayerScore))
-    assert result["goal_scores"] == 3 * result["player_seasons"]
+    assert result["goal_scores"] == len(cfg.goals) * result["player_seasons"]
     assert (
         db.scalar(
             select(func.count())
@@ -110,7 +110,7 @@ def test_compute_with_missing_birth_dates(db: Session, cfg: SportConfig) -> None
         p.birth_date = None
     db.flush()
     result = compute(db, sport_id, cfg)
-    assert result["goal_scores"] == 3 * result["player_seasons"]
+    assert result["goal_scores"] == len(cfg.goals) * result["player_seasons"]
     no_age = set(db.scalars(select(m.Player.id).where(m.Player.birth_date.is_(None))))
     for s in db.scalars(select(m.PlayerGoalScore).where(m.PlayerGoalScore.status == "ok")):
         assert s.score is not None

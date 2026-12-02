@@ -123,6 +123,11 @@ class LongevityParams(_Strict):
     bootstrap: int = 30
 
 
+class JumpParams(_Strict):
+    eligible_from_levels: list[int] = [2, 3]  # da Serie B e Serie C verso una categoria sopra
+    tolerance: float = 0.5  # scarto (in Livello) entro cui si è "in linea con le attese"
+
+
 class PromotionParams(_Strict):
     regularization_c: float = 0.5
     min_train_rows: int = 200  # sotto: modello non addestrato, probabilità non mostrata
@@ -140,6 +145,7 @@ class EngineConfig(_Strict):
     impact: ImpactParams = ImpactParams()
     longevity: LongevityParams = LongevityParams()
     promotion: PromotionParams = PromotionParams()
+    jump: JumpParams = JumpParams()
 
 
 class SportConfig(_Strict):

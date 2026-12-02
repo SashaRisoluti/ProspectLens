@@ -25,6 +25,7 @@ from prospectlens.engine.context import (
     fit_age_curves,
 )
 from prospectlens.engine.impact import REQUIRED, impact_by_team
+from prospectlens.engine.jump import jump_lens, loan_flags
 from prospectlens.engine.lenses import growth_lens, longevity_lens
 from prospectlens.engine.promotion import promotion_scores
 
@@ -218,6 +219,9 @@ def compute(session: Session, sport_id: int, cfg: SportConfig) -> dict[str, int]
         ps["level"].notna().sum(),
         curves.describe(),
     )
+    transfers = _read(session, "SELECT player_id, on_date, type FROM transfer")
+    transfers["on_date"] = pd.to_datetime(transfers["on_date"]).dt.date
+    ps["on_loan"] = loan_flags(ps, transfers)
     promo = promotion_scores(ps, cfg)
     ps["promotion_prob"] = promo["prob"]
 
@@ -225,6 +229,7 @@ def compute(session: Session, sport_id: int, cfg: SportConfig) -> dict[str, int]
         _score_growth(ps, curves, promo, cfg),
         _score_impact(session, ps, rows, cfg),
         _score_longevity(ps, cfg),
+        _score_jump(ps, cfg, transfers),
     ]
     _persist(session, rows, ps, strength, admin, goal_rows, cfg)
     return {"player_seasons": len(ps), "goal_scores": sum(len(g) for g in goal_rows)}
@@ -328,6 +333,31 @@ def _score_growth(
     df = _to_percentiles(pd.DataFrame(out))
     df["goal_code"] = "growth"
     return df
+
+
+def _score_jump(ps: pd.DataFrame, cfg: SportConfig, transfers: pd.DataFrame) -> pd.DataFrame:
+    """Lente D: solo i giocatori-stagione dopo un salto di categoria hanno una riga; gli altri
+    risultano "non disponibile" (nessun salto), come per le altre lenti."""
+    df = jump_lens(ps, cfg, transfers)
+    seen = set(zip(df["player_id"], df["season_id"], strict=True))
+    rest = ps[[(p, s) not in seen for p, s in zip(ps["player_id"], ps["season_id"], strict=True)]]
+    none = pd.DataFrame(
+        {
+            "player_id": rest["player_id"],
+            "season_id": rest["season_id"],
+            "macro": rest["macro"],
+            "status": "not_available",
+            "reliability": "low",
+            "raw": np.nan,
+            "score": np.nan,
+            "ci_low": np.nan,
+            "ci_high": np.nan,
+            "components": [{"reason": "nessun salto di categoria"} for _ in range(len(rest))],
+        }
+    )
+    out = pd.concat([df, none], ignore_index=True)
+    out["goal_code"] = "jump"
+    return out
 
 
 def _score_longevity(ps: pd.DataFrame, cfg: SportConfig) -> pd.DataFrame:

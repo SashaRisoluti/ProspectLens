@@ -23,7 +23,7 @@ from prospectlens.db import models as m
 
 router = APIRouter(prefix="/api", tags=["giocatori"])
 
-LENSES = ("growth", "impact", "longevity")
+LENSES = ("growth", "impact", "longevity", "jump")
 _COLS = [
     "player_id",
     "season_id",
@@ -171,7 +171,7 @@ def search(
     db: DB,
     cfg: Cfg,
     _: User,
-    goal: Literal["growth", "impact", "longevity", "custom"] = "growth",
+    goal: Literal["growth", "impact", "longevity", "jump", "custom"] = "growth",
     w_growth: Annotated[int, Query(ge=0, le=100)] = 0,
     w_impact: Annotated[int, Query(ge=0, le=100)] = 0,
     w_longevity: Annotated[int, Query(ge=0, le=100)] = 0,

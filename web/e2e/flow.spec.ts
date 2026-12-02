@@ -56,7 +56,7 @@ test("profilo, confronto e glossario mostrano legende e aiuti", async ({ page })
   await login(page);
   await page.goto("/cerca?goal=growth");
   await page.locator("tbody tr").first().getByRole("link").first().click();
-  await expect(page.getByRole("heading", { name: "Le tre lenti" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Le lenti" })).toBeVisible();
   await expect(page.getByRole("region", { name: "Legenda" })).toBeVisible();
   await expect(page.getByText("Come leggere", { exact: false }).or(page.getByText("Percentili per metrica"))).toBeVisible();
   await page.getByRole("button", { name: /^Aiuto: / }).first().click();
@@ -79,7 +79,7 @@ test("accessibilità delle pagine principali", async ({ page }) => {
   }
   await page.goto("/cerca?goal=growth");
   await page.locator("tbody tr").first().getByRole("link").first().click();
-  await expect(page.getByRole("heading", { name: "Le tre lenti" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Le lenti" })).toBeVisible();
   await expectAccessible(page);
 });
 
@@ -94,6 +94,6 @@ test("accessibilità nel tema scuro", async ({ page }) => {
   }
   await page.goto("/cerca?goal=growth");
   await page.locator("tbody tr").first().getByRole("link").first().click();
-  await expect(page.getByRole("heading", { name: "Le tre lenti" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Le lenti" })).toBeVisible();
   await expectAccessible(page);
 });

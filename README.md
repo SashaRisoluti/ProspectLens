@@ -90,6 +90,13 @@ guardando dati demo o reali. `make seed` e `make e2e` usano comunque il database
 reali sono solo per uso interno: non mostrarli a terzi senza verificare la licenza del
 fornitore.
 
+**Seconda fonte: Highlightly** (stagione corrente di Serie A e B). Nel `.env`:
+`API_HIGHLIGHTLY_KEY`, `HIGHLIGHTLY_IMPORT_PLAN` (es. `115669:2026;116520:2026`) e
+`HIGHLIGHTLY_DAILY_BUDGET`. Il worker la esegue dopo il piano di API-Football. Giocatori,
+squadre e competizioni si abbinano a quelli già presenti; i mancati abbinamenti sono nei log.
+
+Il suffisso `:transfers` scarica trasferimenti e prestiti (una richiesta per squadra).
+
 Il suffisso `:details` (es. `138,942,943:2024:details`) scarica anche formazioni, cambi ed
 eventi, una richiesta per partita: servono per la lente B e per i gol subiti in campo dei
 portieri. Per i 3 gironi di Serie C di una stagione sono 1.140 richieste, circa 12 giorni

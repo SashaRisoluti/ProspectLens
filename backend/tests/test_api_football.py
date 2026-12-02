@@ -179,3 +179,47 @@ def test_competition_levels_put_primavera_below_the_senior_pyramid() -> None:
     assert match_competition("Campionato Primavera - 1") == ("Primavera 1", 5)  # mai 0
     assert match_competition("Campionato Primavera - 2") is None
     assert match_competition("Coppa Italia Serie C") is None
+
+
+def test_transfers_are_parsed_with_types() -> None:
+    from prospectlens.providers.api_football import _transfers
+
+    rows = [
+        {
+            "player": {"id": 7},
+            "transfers": [
+                {
+                    "date": "2024-07-01",
+                    "type": "Loan",
+                    "teams": {
+                        "in": {"id": 2, "name": "Pisa"},
+                        "out": {"id": 1, "name": "Juventus"},
+                    },
+                },
+                {
+                    "date": "2025-06-30",
+                    "type": "Back from Loan",
+                    "teams": {
+                        "in": {"id": 1, "name": "Juventus"},
+                        "out": {"id": 2, "name": "Pisa"},
+                    },
+                },
+                {
+                    "date": "2025-08-10",
+                    "type": "€ 1.5M",
+                    "teams": {
+                        "in": {"id": 3, "name": "Como"},
+                        "out": {"id": 1, "name": "Juventus"},
+                    },
+                },
+                {"date": None, "type": "Free", "teams": {"in": {"id": 4, "name": "X"}, "out": {}}},
+            ],
+        }
+    ]
+    out = _transfers(rows)
+    assert [(t.type, t.to_team_ext) for t in out] == [
+        ("loan", "2"),
+        ("end_of_loan", "1"),
+        ("transfer", "3"),
+    ]
+    assert out[0].player_ext == "7" and out[0].from_team_name == "Juventus"

@@ -1191,7 +1191,7 @@ export interface operations {
     search_api_search_get: {
         parameters: {
             query?: {
-                goal?: "growth" | "impact" | "longevity" | "custom";
+                goal?: "growth" | "impact" | "longevity" | "jump" | "custom";
                 w_growth?: number;
                 w_impact?: number;
                 w_longevity?: number;

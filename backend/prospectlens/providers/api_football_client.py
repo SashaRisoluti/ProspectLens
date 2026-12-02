@@ -1,8 +1,9 @@
 """Client HTTP per API-Football v3 con cache su disco, limite di frequenza e retry.
 
 - La chiave arriva solo da API_FOOTBALL_KEY e non compare mai nei log o negli errori.
-- Ogni risposta (anche gli errori di piano) è salvata in cache: ripetere uno script non
-  consuma richieste. `refresh=True` ignora la cache.
+- Ogni risposta valida è salvata in cache: ripetere uno script non consuma richieste.
+  Gli errori (es. stagione fuori dal piano) non si salvano: dopo un cambio di piano si
+  riprova. `refresh=True` ignora la cache.
 - `budget` limita le richieste reali per esecuzione (il piano gratuito ne ha poche al giorno).
 """
 
@@ -50,13 +51,18 @@ class ApiFootballClient:
         key: str,
         cache_dir: Path,
         *,
-        min_interval: float = 6.5,  # piano gratuito: circa 10 richieste al minuto
+        min_interval: float | None = None,  # default da API_FOOTBALL_MIN_INTERVAL, o 6,5 s
         budget: int | None = None,
         refresh: bool = False,
     ) -> None:
         self._key = key
         self.cache_dir = cache_dir
-        self.min_interval = min_interval
+        # piano Free: circa 10 richieste al minuto; con un piano a pagamento si abbassa
+        self.min_interval = (
+            min_interval
+            if min_interval is not None
+            else float(os.environ.get("API_FOOTBALL_MIN_INTERVAL", 6.5))
+        )
         self.budget = budget
         self.refresh = refresh
         self.used = 0
@@ -80,6 +86,10 @@ class ApiFootballClient:
             if ttl is None or age < ttl:
                 return dict(cached["body"])
         body = self._fetch(endpoint, params)
+        if _errors(
+            body
+        ):  # es. stagione fuori dal piano: non si salva, dopo un cambio di piano si riprova
+            return body
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(
             json.dumps(

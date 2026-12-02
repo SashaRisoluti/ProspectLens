@@ -58,6 +58,8 @@ def _matrix(ps: pd.DataFrame, macros: list[str]) -> pd.DataFrame:
             "comp_level": ps["comp_level"].astype(float),
             "team_ppg": ps.get("team_ppg", np.nan),
             "team_rank": ps.get("team_rank", np.nan),
+            # 1 = in prestito; vuoto se non abbiamo i trasferimenti (mediana nell'imputazione)
+            "on_loan": ps.get("on_loan", np.nan),
         },
         index=ps.index,
     )

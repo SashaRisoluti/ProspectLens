@@ -198,6 +198,31 @@ gonfiare le probabilità. In questa fase il modello si addestra su tutte le stag
 disponibili; la validazione temporale (addestra sul passato, verifica sul futuro)
 arriva nella Fase 6.
 
+## 7b. Lente D — Dopo il salto
+
+Giocatori acquistati da una squadra di categoria superiore: dalla Serie C alla B o alla A, o
+dalla B alla A (`engine.jump.eligible_from_levels`). C'è un salto tra due stagioni
+consecutive t e t+1 quando la competizione principale sale di categoria e **la squadra è
+diversa**. Chi sale con la propria squadra promossa non conta. Codice in `engine/jump.py`.
+
+- **Attesa**: mantenere l'Indice talento, cioè lo scarto tra Livello e Livello atteso per
+  l'età (`talent_resid`) della stagione prima del salto. Il Livello è già corretto per la
+  forza della lega, quindi il confronto vale anche dopo il cambio di categoria.
+- **Scarto** per ogni stagione dopo il salto, fino al salto successivo:
+  `scarto = talent_resid(stagione) − talent_resid(t)`. Positivo = meglio delle attese.
+- **Verdetto**: "sopra le attese" (scarto ≥ `tolerance`, default 0,5), "sotto le attese"
+  (≤ −0,5), "in linea", oppure "minuti insufficienti" (sotto 450 minuti). Anche quest'ultimo
+  è un segnale: acquistato ma poco usato.
+- **Punteggio** (0-100): percentile dello scarto tra i giocatori con un salto, stesso ruolo
+  e stagione.
+- **Andamento**: per ogni stagione dal salto in poi, il Livello e il Livello atteso
+  (atteso per l'età + scarto di prima del salto). Nel profilo è un grafico.
+- **Tipo di trasferimento** (prestito, acquisto, svincolato), se nei dati: dai trasferimenti
+  di API-Football (`:transfers` nel piano) e dai profili di Highlightly.
+
+Affidabilità: media con una stagione valida nella nuova categoria, bassa sotto; mai sopra
+quella del Livello della stessa stagione.
+
 ## 8. Affidabilità e dati usati
 
 L'affidabilità della lente C non supera mai quella del Livello della stessa stagione,
@@ -227,7 +252,9 @@ una categoria superiore con un'altra squadra. È il punteggio della lente A. Cod
   - Livello, percentile e Indice talento;
   - quota minuti e stagione valida;
   - categoria e ruolo;
-  - punti a partita e posizione in classifica della squadra.
+  - punti a partita e posizione in classifica della squadra;
+  - in prestito (ultimo trasferimento prima di fine gennaio della stagione). Vuoto se non
+    abbiamo trasferimenti per il giocatore: si sostituisce con la mediana, non con 0.
 
   Servono almeno `min_train_rows` righe e `min_positives` salti. Un gradient boosting
   provato sugli stessi dati non ha fatto meglio.

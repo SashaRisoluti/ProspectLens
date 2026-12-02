@@ -435,3 +435,41 @@ class Alert(Base):
     season_id: Mapped[int] = mapped_column(ForeignKey("season.id"))
     created_at: Mapped[datetime] = _created()
     read_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class PlayerAlias(Base):
+    """ID di un giocatore in una fonte secondaria (es. Highlightly) -> giocatore esistente."""
+
+    __tablename__ = "player_alias"
+    __table_args__ = (UniqueConstraint("source", "ext_id"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    source: Mapped[str] = mapped_column(String(32))
+    ext_id: Mapped[str] = mapped_column(String(64))
+    player_id: Mapped[int] = _fk("player.id", cascade=True)
+
+
+class TeamAlias(Base):
+    """ID di una squadra in una fonte secondaria -> squadra esistente."""
+
+    __tablename__ = "team_alias"
+    __table_args__ = (UniqueConstraint("source", "ext_id"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    source: Mapped[str] = mapped_column(String(32))
+    ext_id: Mapped[str] = mapped_column(String(64))
+    team_id: Mapped[int] = _fk("team.id", cascade=True)
+
+
+class Transfer(Base):
+    """Trasferimenti e prestiti. Squadre collegate solo se presenti nei nostri dati."""
+
+    __tablename__ = "transfer"
+    __table_args__ = (UniqueConstraint("player_id", "on_date", "to_team_name"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    player_id: Mapped[int] = _fk("player.id", cascade=True)
+    on_date: Mapped[date] = mapped_column(Date)
+    type: Mapped[str] = mapped_column(String(16))
+    from_team_name: Mapped[str] = mapped_column(String(128))
+    to_team_name: Mapped[str] = mapped_column(String(128))
+    from_team_id: Mapped[int | None] = _fk("team.id", nullable=True)
+    to_team_id: Mapped[int | None] = _fk("team.id", nullable=True)
+    source_id: Mapped[int] = _fk("data_source.id")

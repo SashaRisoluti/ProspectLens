@@ -7,7 +7,7 @@ import { useTranslations } from "next-intl";
 import { useState } from "react";
 
 import { AddToShortlist } from "@/components/add-to-shortlist";
-import { LensTrend, MetricRadar, PercentileBars, type MetricPoint } from "@/components/charts";
+import { JumpTrend, LensTrend, MetricRadar, PercentileBars, type MetricPoint } from "@/components/charts";
 import { Legend } from "@/components/legend";
 import { useSession } from "@/components/session";
 import { Avatar } from "@/components/ui/avatar";
@@ -27,19 +27,24 @@ const COMPONENT_KEYS: Record<LensCode, string[]> = {
   growth: ["promotion_prob", "team_rank", "growth_vs_expected", "context_jump", "seasons_used"],
   impact: ["adjusted_impact", "onoff_goal_diff_p90", "onoff_ppm", "decisive_points_p90", "rank_in_team"],
   longevity: ["seasons_above_threshold", "consistency", "availability", "seasons_observed"],
+  jump: ["verdict", "delta", "talent_before", "talent_now", "seasons_since_jump", "minutes", "transfer_type"],
 };
 
 function LensCards({ season }: { season: SeasonDetail }) {
   const t = useTranslations("profile");
   const tc = useTranslations("comp");
   const { config } = useSession();
+  const compName = (id: number) => {
+    const c = config.competitions.find((x) => x.id === id);
+    return c ? `${c.name}${c.group_code ? ` ${c.group_code}` : ""}` : "—";
+  };
   return (
     <section aria-labelledby="lenses-title">
       <h2 id="lenses-title" className="text-lg font-semibold">
         {t("lenses")}
       </h2>
       <p className="text-sm text-muted">{t("lenses_how")}</p>
-      <div className="mt-3 grid gap-3 md:grid-cols-3">
+      <div className="mt-3 grid gap-3 md:grid-cols-2 xl:grid-cols-4">
         {LENSES.map((code) => {
           const goal = config.goals.find((g) => g.code === code);
           const lens = season.row.lenses[code];
@@ -59,6 +64,15 @@ function LensCards({ season }: { season: SeasonDetail }) {
               {lens.score == null && typeof comps.reason === "string" && (
                 <p className="mt-2 text-xs text-muted">{comps.reason}.</p>
               )}
+              {code === "jump" && typeof comps.from_competition_id === "number" && (
+                <p className="mt-2 text-xs text-muted">
+                  {tc("jump_from_to", {
+                    from: compName(comps.from_competition_id),
+                    to: compName(comps.to_competition_id as number),
+                    season: `${comps.jump_season}-${String(((comps.jump_season as number) + 1) % 100).padStart(2, "0")}`,
+                  })}
+                </p>
+              )}
               {lens.score != null && (
                 <dl className="mt-3 space-y-1 text-xs" aria-label={t("why")}>
                   {COMPONENT_KEYS[code]
@@ -69,6 +83,8 @@ function LensCards({ season }: { season: SeasonDetail }) {
                         <dd className="tabular-nums">
                           {k === "promotion_prob"
                             ? `${fmtNumber((comps[k] as number) * 100, 1)}%`
+                            : k === "transfer_type"
+                              ? tc(`transfer.${String(comps[k])}`)
                             : typeof comps[k] === "number"
                               ? fmtNumber(comps[k] as number, Number.isInteger(comps[k]) ? 0 : 2)
                               : String(comps[k])}
@@ -272,6 +288,10 @@ export default function ProfilePage() {
             </div>
           )}
         </>
+      )}
+
+      {Array.isArray(season?.lens_components.jump?.path) && (season.lens_components.jump.path as unknown[]).length >= 2 && (
+        <JumpTrend path={season.lens_components.jump.path as { season_year: number; level: number | null; expected: number | null }[]} />
       )}
 
       <Notes playerId={data.player_id} />

@@ -143,7 +143,7 @@
     "select": "Seleziona {name} per il confronto"
   },
   "profile": {
-    "lenses": "Le tre lenti",
+    "lenses": "Le lenti",
     "lenses_how": "Lo stesso giocatore può essere ottimo per uno scopo e debole per un altro.",
     "level": "Livello",
     "talent": "Indice talento",
@@ -189,7 +189,24 @@
     "seasons_observed": "Stagioni osservate",
     "promotion_prob": "Probabilità di salto",
     "team_rank": "Posizione della squadra",
-    "reason": "Motivo"
+    "reason": "Motivo",
+    "verdict": "Verdetto",
+    "delta": "Scarto dalle attese (Livello)",
+    "talent_before": "Indice talento prima",
+    "talent_now": "Indice talento ora",
+    "seasons_since_jump": "Stagioni dopo il salto",
+    "minutes": "Minuti",
+    "transfer_type": "Tipo di trasferimento",
+    "jump_from_to": "Da {from} a {to} ({season})",
+    "transfer": {
+      "loan": "prestito",
+      "transfer": "acquisto",
+      "free": "svincolato",
+      "end_of_loan": "fine prestito",
+      "unknown": "non noto",
+      "None": "non noto",
+      "null": "non noto"
+    }
   },
   "charts": {
     "radar_title": "Profilo contro la mediana",
@@ -200,7 +217,11 @@
     "bars_how": "Barra più lunga e più scura è meglio. Passa sul ? per la definizione.",
     "trend_title": "Andamento nel tempo",
     "trend_how": "Punteggio della lente per stagione; la fascia chiara è l'intervallo di incertezza.",
-    "band": "Intervallo di incertezza"
+    "band": "Intervallo di incertezza",
+    "jump_title": "Dopo il salto: Livello contro attese",
+    "jump_how": "La linea tratteggiata è il Livello che avrebbe mantenendo il suo Indice talento di prima del salto. Sopra la linea: meglio delle attese.",
+    "level": "Livello",
+    "expected": "Atteso"
   },
   "compare": {
     "title": "Confronto",

@@ -112,6 +112,20 @@ class InjuryRec:
     injury_type: str | None
 
 
+@dataclass(frozen=True, slots=True)
+class TransferRec:
+    """Un trasferimento o prestito. Le squadre possono essere fuori dai nostri dati (estere):
+    si tiene sempre il nome, l'ID esterno solo se c'è."""
+
+    player_ext: str
+    on: date
+    type: str  # loan | transfer | free | end_of_loan | unknown
+    from_team_name: str
+    to_team_name: str
+    from_team_ext: str | None = None
+    to_team_ext: str | None = None
+
+
 @dataclass
 class SeasonBundle:
     competition: CompetitionRec
@@ -127,12 +141,16 @@ class SeasonBundle:
     stats: list[PlayerSeasonStatRec] = field(default_factory=list)
     market_values: list[MarketValueRec] = field(default_factory=list)
     injuries: list[InjuryRec] = field(default_factory=list)
+    transfers: list[TransferRec] = field(default_factory=list)
 
 
 class DataProvider(ABC):
     source: ClassVar[str]
     description: ClassVar[str]
     license_note: ClassVar[str | None] = None
+    # fonte secondaria: competizioni, squadre e giocatori si abbinano a quelli già presenti
+    # (nome, data di nascita) invece di creare doppioni con un altro ID
+    match_existing: ClassVar[bool] = False
 
     @abstractmethod
     def bundles(self) -> Iterator[SeasonBundle]:

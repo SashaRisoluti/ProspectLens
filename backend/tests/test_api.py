@@ -153,7 +153,7 @@ def test_profile_and_compare(ids: dict[str, int]) -> None:
     assert p["seasons"] and p["seasons"][0]["row"]["player_id"] == ids["case-growth"]
     latest = p["seasons"][0]
     assert latest["metrics"] and latest["data_used"]["minutes"] > 0
-    assert set(latest["row"]["lenses"]) == {"growth", "impact", "longevity"}
+    assert set(latest["row"]["lenses"]) == {"growth", "impact", "longevity", "jump"}
     assert c.get("/api/players/999999").status_code == 404
     pair = [ids["case-growth"], ids["case-steady"]]
     cmp = c.get("/api/compare", params={"ids": pair}).json()
@@ -219,7 +219,7 @@ def test_org_users(ids: dict[str, int]) -> None:
 
 def test_config(ids: dict[str, int]) -> None:
     cfg = _client("scout_a").get("/api/config").json()
-    assert {g["code"] for g in cfg["goals"]} == {"growth", "impact", "longevity"}
+    assert {g["code"] for g in cfg["goals"]} == {"growth", "impact", "longevity", "jump"}
     assert all(mt["description_it"] for mt in cfg["metrics"])
     assert set(cfg["reliability_levels"]) == {"high", "medium", "low"}
     assert cfg["glossary"] and cfg["competitions"] and cfg["seasons"]

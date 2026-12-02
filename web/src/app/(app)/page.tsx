@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowRight, Gauge, Shield, Sparkles, TrendingUp } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Gauge, Shield, Sparkles, TrendingUp } from "lucide-react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { Slider } from "radix-ui";
@@ -12,7 +12,7 @@ import { HelpTip } from "@/components/ui/help-tip";
 import type { Goal } from "@/lib/api";
 import { rebalance } from "@/lib/search-state";
 
-const ICONS = { growth: TrendingUp, impact: Gauge, longevity: Shield } as const;
+const ICONS = { growth: TrendingUp, impact: Gauge, longevity: Shield, jump: ArrowUpRight } as const;
 
 function LensCard({ goal }: { goal: Goal }) {
   const t = useTranslations("home");
@@ -124,7 +124,7 @@ export default function HomePage() {
         <h1 className="text-2xl font-bold">{t("title")}</h1>
         <p className="mt-1 text-muted">{t("subtitle")}</p>
       </div>
-      <section id="tour-lenses" aria-label={t("title")} className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+      <section id="tour-lenses" aria-label={t("title")} className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
         {config.goals.map((g) => (
           <LensCard key={g.code} goal={g} />
         ))}

@@ -1,5 +1,7 @@
 """Unit test del motore delle metriche su dati costruiti a mano."""
 
+from datetime import date
+
 import numpy as np
 import pandas as pd
 import pytest
@@ -378,3 +380,56 @@ def test_promotion_labels() -> None:
     y = promotion_labels(ps)
     assert y.iloc[0] == 1.0 and y.iloc[2] == 0.0
     assert y.iloc[[1, 3, 4, 5, 6, 7]].isna().all()
+
+
+def _jump_ps(rows: list[tuple]) -> pd.DataFrame:
+    cols = ["player_id", "season_id", "season_year", "comp_level", "competition_id", "team_id",
+            "talent_resid", "talent_index", "expected_level", "level", "minutes", "minutes_share",
+            "valid", "macro"]  # fmt: skip
+    return pd.DataFrame([(*r, 0.5, True, "MF") for r in rows], columns=cols)
+
+
+def test_jump_lens_counts_only_bought_players(cfg: SportConfig) -> None:
+    from prospectlens.engine.jump import jump_lens
+
+    ps = _jump_ps(
+        [
+            # giocatore, stagione, anno, livello, competizione, squadra,
+            # scarto, indice, atteso, Livello, minuti
+            (1, 1, 2023, 3, 30, 10, 0.6, 80, -0.6, 0.0, 2500),  # Serie C
+            (1, 2, 2024, 2, 20, 11, 0.0, 55, -0.2, -0.2, 2000),  # comprato dalla B: sotto le attese
+            (2, 1, 2023, 3, 30, 12, 0.3, 70, -0.6, -0.3, 2500),
+            (2, 2, 2024, 2, 20, 12, 0.3, 70, -0.2, 0.1, 2500),  # promosso con la sua squadra: no
+            (3, 1, 2023, 2, 20, 13, 0.1, 60, 0.0, 0.1, 2500),
+            (3, 2, 2024, 1, 10, 14, 0.2, 65, 0.4, 0.6, 300),  # dalla B alla A, pochi minuti
+            (4, 1, 2023, 5, 50, 15, 0.5, 75, -1.0, -0.5, 2000),
+            (4, 2, 2024, 3, 30, 16, 0.5, 75, -0.8, -0.3, 2000),  # dalla Primavera: non previsto
+        ]
+    )
+    transfers = pd.DataFrame(
+        [(1, date(2024, 7, 10), "transfer"), (3, date(2024, 8, 1), "loan")],
+        columns=["player_id", "on_date", "type"],
+    )
+    out = jump_lens(ps, cfg, transfers).set_index("player_id")
+    assert set(out.index) == {1, 3}
+    one = out.loc[1]
+    assert one["status"] == "ok" and one["raw"] == pytest.approx(-0.6)
+    assert one["components"]["verdict"] == "sotto le attese"
+    assert one["components"]["transfer_type"] == "transfer"
+    assert [p["expected"] for p in one["components"]["path"]] == [0.0, 0.4]  # atteso + scarto
+    assert out.loc[3, "components"]["verdict"] == "minuti insufficienti"
+    assert out.loc[3, "components"]["transfer_type"] == "loan"
+
+
+def test_loan_flags_unknown_without_transfers() -> None:
+    from prospectlens.engine.jump import loan_flags
+
+    ps = _jump_ps(
+        [
+            (1, 1, 2024, 2, 20, 11, 0.0, 50, 0.0, 0.0, 2000),
+            (2, 1, 2024, 2, 20, 11, 0.0, 50, 0.0, 0.0, 2000),
+        ]
+    )
+    tr = pd.DataFrame([(1, date(2024, 8, 1), "loan")], columns=["player_id", "on_date", "type"])
+    flags = loan_flags(ps, tr)
+    assert flags.iloc[0] == 1.0 and pd.isna(flags.iloc[1])

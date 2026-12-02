@@ -16,8 +16,8 @@ export type ShortlistOut = S["ShortlistOut"];
 export type ShortlistDetail = S["ShortlistDetail"];
 export type NoteOut = S["NoteOut"];
 export type Reliability = "high" | "medium" | "low";
-export type LensCode = "growth" | "impact" | "longevity";
-export const LENSES: LensCode[] = ["growth", "impact", "longevity"];
+export type LensCode = "growth" | "impact" | "longevity" | "jump";
+export const LENSES: LensCode[] = ["growth", "impact", "longevity", "jump"];
 
 // Stesso dominio del frontend: Next inoltra /api/* al backend (vedi next.config.ts).
 export const api = createClient<paths>({ baseUrl: "" });

@@ -80,7 +80,7 @@ export default function ShortlistPage() {
                   <th scope="col" className="px-3 py-2 text-left font-medium">{tc("team")}</th>
                   <th scope="col" className="px-3 py-2 text-left font-medium">{tc("level")}</th>
                   {LENSES.map((l) => (
-                    <th key={l} scope="col" className="px-3 py-2 text-left font-medium">{l === "growth" ? "A" : l === "impact" ? "B" : "C"}</th>
+                    <th key={l} scope="col" className="px-3 py-2 text-left font-medium">{{ growth: "A", impact: "B", longevity: "C", jump: "D" }[l]}</th>
                   ))}
                   <th scope="col" className="px-3 py-2 text-left font-medium">{t("status")}</th>
                   <th scope="col" className="px-3 py-2"><span className="sr-only">{tc("actions")}</span></th>

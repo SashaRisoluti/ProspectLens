@@ -15,7 +15,7 @@ def _raw() -> dict[str, Any]:
 
 
 def test_football_config_is_valid(cfg: SportConfig) -> None:
-    assert {g.letter for g in cfg.goals} == {"A", "B", "C"}
+    assert {g.letter for g in cfg.goals} == {"A", "B", "C", "D"}
     assert cfg.age.max_search_age == 25
     assert cfg.macro_of["FB"] == "DF"
     for m in cfg.metrics:
@@ -44,11 +44,13 @@ def test_invalid_config_is_rejected(mutate: Any, message: str) -> None:
 def test_import_plan_parsing() -> None:
     from prospectlens.cli import parse_plan
 
-    assert parse_plan("138,942,943:2024; 136:2024:details\n") == [
-        ([138, 942, 943], 2024, False),
-        ([136], 2024, True),
+    assert parse_plan("138,942,943:2024; 136:2024:details:transfers\n") == [
+        ([138, 942, 943], 2024, set()),
+        ([136], 2024, {"details", "transfers"}),
     ]
     assert parse_plan("") == []
-    assert parse_plan('"136:2024"') == [([136], 2024, False)]  # virgolette da .env via make
+    assert parse_plan('"136:2024"') == [([136], 2024, set())]  # virgolette da .env via make
     with pytest.raises(ValueError, match="non valida"):
         parse_plan("136:2024:typo")
+    with pytest.raises(ValueError, match="non valida"):  # Highlightly: nessun suffisso
+        parse_plan("115669:2026:details", allowed=set())

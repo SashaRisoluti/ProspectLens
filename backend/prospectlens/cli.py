@@ -7,6 +7,7 @@ import logging
 import os
 import re
 import time
+from collections.abc import Callable
 from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 
@@ -22,11 +23,19 @@ from prospectlens.pipeline.sync_config import sync_config
 from prospectlens.providers.api_football import ApiFootballProvider, LeagueSeason
 from prospectlens.providers.api_football_client import (
     ApiFootballClient,
+    ApiFootballError,
     BudgetExhausted,
     api_key_from_env,
 )
 from prospectlens.providers.base import CompetitionRec, DataProvider, SeasonRec
 from prospectlens.providers.csv_import import CsvImportProvider, load_mapping
+from prospectlens.providers.highlightly import (
+    HighlightlyClient,
+    HighlightlyError,
+    HighlightlyProvider,
+    HlTarget,
+)
+from prospectlens.providers.highlightly import api_key_from_env as hl_key_from_env
 from prospectlens.providers.mock import SCALES, MockProvider
 from prospectlens.settings import get_settings
 
@@ -152,6 +161,10 @@ def main(argv: list[str] | None = None) -> None:
             log.info("report scritto in %s", args.out)
         if args.cmd == "import-plan":
             _import_plan(session, sport_id, args.plan, args.budget)
+            hl_plan = os.environ.get("HIGHLIGHTLY_IMPORT_PLAN", "")
+            if hl_plan.strip("'\" ") and os.environ.get("API_HIGHLIGHTLY_KEY"):
+                budget = int(os.environ.get("HIGHLIGHTLY_DAILY_BUDGET", 95))
+                _import_highlightly(session, sport_id, hl_plan, budget)
         if args.cmd in ("seed", "compute", "import-api", "import-csv", "import-plan"):
             _compute(session, sport_id, cfg)
         if args.cmd == "worker":
@@ -187,44 +200,86 @@ def _create_user(org_name: str, email: str, full_name: str, role: str) -> None:
     log.info("utente %s (%s) creato nel club %s", email, role, org_name)
 
 
-def parse_plan(text: str) -> list[tuple[list[int], int, bool]]:
-    """'138:2024; 136:2024:details' -> [([138], 2024, False), ([136], 2024, True)].
-    `:details` scarica anche formazioni ed eventi, una richiesta per partita."""
+EXTRAS = {"details", "transfers"}
+
+
+def parse_plan(text: str, allowed: set[str] = EXTRAS) -> list[tuple[list[int], int, set[str]]]:
+    """'138:2024; 136:2024:details:transfers' -> [([138], 2024, set()), ([136], 2024, {...})].
+    `:details` scarica formazioni ed eventi (una richiesta per partita), `:transfers`
+    trasferimenti e prestiti (una richiesta per squadra)."""
     plan = []
     for item in text.strip().strip("'\"").replace("\n", ";").split(";"):
         if item.strip():
             leagues, season, *extra = item.strip().split(":")
-            if extra not in ([], ["details"]):
+            if not set(extra) <= allowed:
                 raise ValueError(f"voce del piano non valida: {item!r}")
-            plan.append(([int(x) for x in leagues.split(",")], int(season), bool(extra)))
+            plan.append(([int(x) for x in leagues.split(",")], int(season), set(extra)))
     return plan
 
 
-def _import_plan(session: Session, sport_id: int, plan_text: str, budget: int) -> None:
+def _run_plan(
+    session: Session,
+    sport_id: int,
+    plan: list[tuple[list[int], int, set[str]]],
+    make: Callable[[list[int], int, set[str]], DataProvider],
+) -> None:
     """Importa le voci del piano in ordine finché c'è budget. Le voci già importate si
-    rileggono dalla cache senza consumare richieste: il piano si completa in più giorni."""
-    plan = parse_plan(plan_text)
-    if not plan:
-        log.info("nessun piano di import (API_IMPORT_PLAN vuoto)")
-        return
-    settings = get_settings()
-    client = ApiFootballClient(
-        api_key_from_env(), settings.cache_dir / "api-football", budget=budget
-    )
-    for leagues, season, details in plan:
-        provider = ApiFootballProvider(
-            client, [LeagueSeason(lg, season) for lg in leagues], match_details=details
-        )
+    rileggono dalla cache senza consumare richieste: il piano si completa in più giorni.
+    Una voce non accessibile (es. stagione fuori dal piano del fornitore) si salta: le altre
+    proseguono e il calcolo del giorno non si blocca."""
+    for leagues, season, extras in plan:
         try:
-            report = import_provider(session, provider, sport_id)
+            report = import_provider(session, make(leagues, season, extras), sport_id)
         except BudgetExhausted as exc:
             session.rollback()
             log.warning(
                 "piano interrotto a %s:%s (%s): riprende al prossimo giro", leagues, season, exc
             )
             break
+        except (ApiFootballError, HighlightlyError, RuntimeError, ValueError) as exc:
+            session.rollback()
+            log.warning("voce %s:%s saltata: %s", leagues, season, exc)
+            continue
         log.info("importato %s:%s %s", leagues, season, report.counts)
-    log.info("richieste reali usate: %d", client.used)
+
+
+def _import_plan(session: Session, sport_id: int, plan_text: str, budget: int) -> None:
+    plan = parse_plan(plan_text)
+    if not plan:
+        log.info("nessun piano di import (API_IMPORT_PLAN vuoto)")
+        return
+    client = ApiFootballClient(
+        api_key_from_env(), get_settings().cache_dir / "api-football", budget=budget
+    )
+    _run_plan(
+        session,
+        sport_id,
+        plan,
+        lambda leagues, season, extras: ApiFootballProvider(
+            client,
+            [LeagueSeason(lg, season) for lg in leagues],
+            match_details="details" in extras,
+            transfers="transfers" in extras,
+        ),
+    )
+    log.info("richieste reali usate (API-Football): %d", client.used)
+
+
+def _import_highlightly(session: Session, sport_id: int, plan_text: str, budget: int) -> None:
+    """Stagione corrente di Serie A e B da Highlightly (HIGHLIGHTLY_IMPORT_PLAN)."""
+    plan = parse_plan(plan_text, allowed=set())
+    client = HighlightlyClient(
+        hl_key_from_env(), get_settings().cache_dir / "highlightly", budget=budget
+    )
+    _run_plan(
+        session,
+        sport_id,
+        plan,
+        lambda leagues, season, _: HighlightlyProvider(
+            client, [HlTarget(lg, season) for lg in leagues]
+        ),
+    )
+    log.info("richieste reali usate (Highlightly): %d", client.used)
 
 
 def _compute(session: Session, sport_id: int, cfg: SportConfig) -> None:
@@ -246,6 +301,14 @@ def _worker(hour: int, sport_id: int, cfg: SportConfig) -> None:
                         sport_id,
                         os.environ["API_IMPORT_PLAN"],
                         int(os.environ.get("API_DAILY_BUDGET", 95)),
+                    )
+                hl_plan = os.environ.get("HIGHLIGHTLY_IMPORT_PLAN", "")
+                if hl_plan.strip("'\" ") and os.environ.get("API_HIGHLIGHTLY_KEY"):
+                    _import_highlightly(
+                        session,
+                        sport_id,
+                        hl_plan,
+                        int(os.environ.get("HIGHLIGHTLY_DAILY_BUDGET", 95)),
                     )
                 _compute(session, sport_id, cfg)
         except Exception:

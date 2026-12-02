@@ -16,6 +16,7 @@ age:
   max_search_age: 25          # tetto del filtro età nella ricerca
   max_search_age_by_goal:     # eccezioni per lente
     longevity: 28
+    jump: 30                  # chi viene acquistato da una categoria superiore è spesso più grande
 
 thresholds:
   min_minutes_sample: 450     # sotto: "campione insufficiente"
@@ -255,6 +256,18 @@ goals:
     not_measures_it: Il potenziale di crescita; gli infortuni, se non ci sono dati diretti (si usa la quota di partite giocate).
     when_to_trust_it: Con almeno 3 stagioni osservate. Mostra sempre il numero di stagioni accanto al punteggio.
 
+  - code: jump
+    letter: D
+    name_it: Dopo il salto
+    tagline_it: Chi è stato acquistato da una squadra di categoria superiore e se sta rispettando le attese.
+    requires: [player_stats_basic]
+    default_sort: jump_score
+    columns: [jump_score, delta, verdict, talent_before, talent_now, seasons_since_jump]
+    suggested_filters: {}
+    measures_it: "Per chi è passato cambiando squadra dalla Serie C alla B o alla A, o dalla B alla A: quanto il suo Livello dopo il salto è sopra o sotto quello atteso se avesse mantenuto il suo Indice talento. Il punteggio (0-100) confronta i giocatori che hanno fatto un salto, stesso ruolo e stagione."
+    not_measures_it: Le promozioni con la propria squadra (non contano), il valore di mercato, il rendimento in coppa.
+    when_to_trust_it: Con almeno 900 minuti nella nuova categoria. Con pochi minuti il verdetto è "minuti insufficienti"; anche questo è un segnale (acquistato ma poco usato).
+
 # Testi di aiuto mostrati in interfaccia (legende, tooltip, pagina /glossario).
 reliability_levels:
   high:
@@ -311,6 +324,9 @@ engine:
   longevity:                      # lente C
     regularization_c: 1.0
     bootstrap: 30
+  jump:                           # lente D: dopo il salto di categoria
+    eligible_from_levels: [2, 3]  # da Serie B e Serie C
+    tolerance: 0.5                # scarto in Livello entro cui si è "in linea con le attese"
   promotion:                      # salto di categoria (docs/model-report.md)
     regularization_c: 0.5
     min_train_rows: 200           # sotto: modello non addestrato, probabilità non mostrata

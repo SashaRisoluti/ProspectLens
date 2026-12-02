@@ -550,3 +550,47 @@ il motore l'avrebbe letta come "sopra la Serie A". Con la Serie A nei dati la le
 diventa calcolabile anche per la Serie B. La verifica di Highlightly come seconda fonte
 ([highlightly-coverage.md](highlightly-coverage.md)) ha dato esito negativo: non ha la Serie C
 di campionato né la Primavera 1, e i profili della Serie C sono quasi tutti vuoti.
+
+## Fase 6b — Lente D e stagione corrente (2 dicembre 2026)
+
+**Perché qui:** la lente D (Dopo il salto) usa Indice talento, curve d'età e il salto di
+categoria della Fase 6, e verifica sul campo la lente A: chi è salito ha retto? Va prima
+della Fase 7, che potrà poi avvisare quando un giocatore seguito va sotto le attese.
+
+**Fatto**
+1. API-Football:
+   - attesa tra le richieste configurabile (`API_FOOTBALL_MIN_INTERVAL`), per il piano Pro;
+   - gli errori di piano non si salvano più in cache, quindi dopo un cambio di piano si
+     riprova;
+   - una voce non accessibile (es. stagione fuori dal piano) si salta senza fermare il
+     giro del worker.
+2. Highlightly per la stagione corrente di Serie A e B (`HIGHLIGHTLY_IMPORT_PLAN`), poi la
+   2025-26:
+   - calendario, statistiche per partita (anche avanzate e gol evitati), anagrafica con
+     ruolo specifico, piede, altezza e trasferimenti;
+   - competizioni, squadre e giocatori si abbinano a quelli di API-Football: stessa
+     competizione per nome e girone, squadra per nome normalizzato, giocatore per data di
+     nascita e nome. I casi ambigui non si indovinano: si crea un record nuovo, segnalato
+     nei log;
+   - la Serie C si aggiunge a fine anno con una riga in `COMPETITIONS` e una voce nel piano.
+3. Trasferimenti e prestiti: suffisso `:transfers` nel piano di API-Football e profili di
+   Highlightly. "In prestito" è una nuova variabile del modello della lente A, da validare
+   con il backtest quando i dati ci sono.
+4. Piano di import con il dettaglio partite 2022-2024 di Serie B, Serie A e Primavera, e
+   Serie C 2022. In `.env.example` ci sono le voci per il piano Pro (stagioni 2019-2021 e
+   2025-26); sul Free vengono saltate.
+5. Lente D in motore, API, ricerca, profilo (scheda e grafico "Livello contro attese") e
+   shortlist.
+
+**Da fare quando arrivano i dati**
+- Rigenerare il report (`make model-report`) per misurare se "in prestito" migliora la
+  lente A.
+- Controllare nei log del worker le squadre e i giocatori di Highlightly rimasti senza
+  abbinamento.
+
+**Rischi**
+- L'abbinamento dei giocatori dipende dalla data di nascita: senza profilo Highlightly
+  (una richiesta per giocatore) il giocatore resta separato.
+- Highlightly sul piano gratuito: circa 1.300 richieste per la stagione in corso di A e B
+  (circa 14 giorni) e circa 1.900 per la 2025-26.
+- Condizioni d'uso di Highlightly non verificate: dati solo per uso interno.

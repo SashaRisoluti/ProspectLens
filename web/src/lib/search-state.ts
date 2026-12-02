@@ -1,7 +1,7 @@
 /** Stato della ricerca nell'URL: lente, pesi e filtri. Così un link è condivisibile e
  * salvabile. Le chiavi sono le stesse dei parametri di GET /api/search. */
 
-export type Goal = "growth" | "impact" | "longevity" | "custom";
+export type Goal = "growth" | "impact" | "longevity" | "jump" | "custom";
 
 export interface SearchState {
   goal: Goal;
@@ -25,7 +25,7 @@ export interface SearchState {
   page: number;
 }
 
-const GOALS: Goal[] = ["growth", "impact", "longevity", "custom"];
+const GOALS: Goal[] = ["growth", "impact", "longevity", "jump", "custom"];
 const RELS = ["low", "medium", "high"] as const;
 
 const num = (v: string | null): number | undefined => {

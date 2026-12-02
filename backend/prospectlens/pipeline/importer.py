@@ -5,6 +5,10 @@
 - Ogni import crea una riga `data_source`: ogni dato sa da quale fonte e data arriva.
 """
 
+import logging
+import re
+import unicodedata
+from collections import defaultdict
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, field
 from typing import Any
@@ -14,7 +18,9 @@ from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.orm import Session
 
 from prospectlens.db import models as m
-from prospectlens.providers.base import DataProvider, SeasonBundle
+from prospectlens.providers.base import DataProvider, PlayerRec, SeasonBundle, TeamRec
+
+log = logging.getLogger(__name__)
 
 EU = frozenset(
     {
@@ -48,6 +54,17 @@ EU = frozenset(
     }
 )
 _MAX_PARAMS = 30_000
+# parole che non distinguono una squadra: "FC Empoli" = "Empoli", "Pisa SC" = "Pisa"
+_TEAM_NOISE = {"fc", "ac", "as", "us", "ss", "ssc", "sc", "cf", "afc", "acf", "calcio", "club"}
+
+
+def _tokens(s: str) -> list[str]:
+    s = unicodedata.normalize("NFKD", s).encode("ascii", "ignore").decode().lower()
+    return re.sub(r"[^a-z0-9]+", " ", s).split()
+
+
+def team_key(name: str) -> str:
+    return " ".join(sorted(t for t in _tokens(name) if t not in _TEAM_NOISE and not t.isdigit()))
 
 
 @dataclass
@@ -110,7 +127,9 @@ def import_provider(session: Session, provider: DataProvider, sport_id: int) -> 
     session.flush()
     report = ImportReport()
     for bundle in provider.bundles():
-        _import_bundle(session, bundle, provider.source, sport_id, source.id, report)
+        _import_bundle(
+            session, bundle, provider.source, sport_id, source.id, report, provider.match_existing
+        )
         session.commit()
         report.bundles += 1
     return report
@@ -121,8 +140,132 @@ def _countries(session: Session, codes: Iterable[str]) -> None:
     _upsert(session, m.Country, rows, ("code",), returning=False)
 
 
+def _match_teams(session: Session, teams: list[TeamRec], src: str, sport_id: int) -> dict[str, int]:
+    """Squadre di una fonte secondaria: alias già noto, oppure squadra esistente con lo stesso
+    nome normalizzato (una sola). Altrimenti nessun abbinamento: si crea una squadra nuova."""
+    out: dict[str, int] = dict(
+        session.execute(
+            select(m.TeamAlias.ext_id, m.TeamAlias.team_id).where(
+                m.TeamAlias.source == src, m.TeamAlias.ext_id.in_([t.ext_id for t in teams])
+            )
+        ).all()
+    )
+    todo = [t for t in teams if t.ext_id not in out]
+    if not todo:
+        return out
+    by_key: dict[str, list[int]] = defaultdict(list)
+    for tid, name in session.execute(
+        select(m.Team.id, m.Team.name).where(m.Team.sport_id == sport_id, m.Team.source != src)
+    ):
+        by_key[team_key(name)].append(tid)
+    new = []
+    for t in todo:
+        found = by_key.get(team_key(t.name), [])
+        if len(found) == 1:
+            session.add(m.TeamAlias(source=src, ext_id=t.ext_id, team_id=found[0]))
+            out[t.ext_id] = found[0]
+        else:
+            new.append(t)
+    if new:
+        log.warning("%d squadre di %s senza abbinamento: %s", len(new), src, [t.name for t in new])
+        out |= {k[1]: v for k, v in _upsert_teams(session, new, src, sport_id).items()}
+    return out
+
+
+def _upsert_teams(
+    session: Session, teams: list[TeamRec], src: str, sport_id: int
+) -> dict[tuple[Any, ...], int]:
+    return _upsert(
+        session,
+        m.Team,
+        [
+            {
+                "sport_id": sport_id,
+                "country_code": t.country_code,
+                "source": src,
+                "ext_id": t.ext_id,
+                "name": t.name,
+            }
+            for t in teams
+        ],
+        ("source", "ext_id"),
+    )
+
+
+def _player_row(p: PlayerRec, src: str, sport_id: int) -> dict[str, Any]:
+    return {
+        "sport_id": sport_id,
+        "source": src,
+        "ext_id": p.ext_id,
+        "first_name": p.first_name,
+        "last_name": p.last_name,
+        "birth_date": p.birth_date,
+        "nationalities": list(p.nationalities),
+        "foot": p.foot,
+        "height_cm": p.height_cm,
+        "primary_position": p.primary_position,
+        "secondary_positions": list(p.secondary_positions),
+    }
+
+
+def _match_players(
+    session: Session, players: list[PlayerRec], src: str, sport_id: int
+) -> dict[str, int]:
+    """Giocatori di una fonte secondaria: alias già noto, oppure un solo giocatore esistente
+    con la stessa data di nascita e lo stesso nome (o un nome che contiene l'altro, es. con
+    il secondo nome). Senza data di nascita o con più candidati: giocatore nuovo."""
+    out: dict[str, int] = dict(
+        session.execute(
+            select(m.PlayerAlias.ext_id, m.PlayerAlias.player_id).where(
+                m.PlayerAlias.source == src,
+                m.PlayerAlias.ext_id.in_([p.ext_id for p in players]),
+            )
+        ).all()
+    )
+    todo = [p for p in players if p.ext_id not in out]
+    births = {p.birth_date for p in todo if p.birth_date}
+    by_birth: dict[Any, list[tuple[int, set[str]]]] = defaultdict(list)
+    if births:
+        for pid, fn, ln, bd in session.execute(
+            select(m.Player.id, m.Player.first_name, m.Player.last_name, m.Player.birth_date).where(
+                m.Player.sport_id == sport_id,
+                m.Player.source != src,
+                m.Player.birth_date.in_(births),
+            )
+        ):
+            by_birth[bd].append((pid, set(_tokens(f"{fn} {ln}"))))
+    new = []
+    for p in todo:
+        mine = set(_tokens(f"{p.first_name} {p.last_name}"))
+        found = [
+            pid for pid, toks in by_birth.get(p.birth_date, []) if mine <= toks or toks <= mine
+        ]
+        if len(found) == 1 and mine:
+            session.add(m.PlayerAlias(source=src, ext_id=p.ext_id, player_id=found[0]))
+            existing = session.get(m.Player, found[0])
+            if existing is not None:  # completa solo i campi vuoti
+                existing.foot = existing.foot or p.foot
+                existing.height_cm = existing.height_cm or p.height_cm
+            out[p.ext_id] = found[0]
+        else:
+            new.append(p)
+    out |= {
+        k[1]: v
+        for k, v in _upsert(
+            session, m.Player, [_player_row(p, src, sport_id) for p in new], ("source", "ext_id")
+        ).items()
+    }
+    return out
+
+
 def _import_bundle(
-    session: Session, b: SeasonBundle, src: str, sport_id: int, source_id: int, report: ImportReport
+    session: Session,
+    b: SeasonBundle,
+    src: str,
+    sport_id: int,
+    source_id: int,
+    report: ImportReport,
+    match_existing: bool = False,
 ) -> None:
     c = b.competition
     _countries(
@@ -146,22 +289,34 @@ def _import_bundle(
         ],
         ("sport_id", "label"),
     )[(sport_id, b.season.label)]
-    comp_id = _upsert(
-        session,
-        m.Competition,
-        [
-            {
-                "sport_id": sport_id,
-                "country_code": c.country_code,
-                "source": src,
-                "ext_id": c.ext_id,
-                "name": c.name,
-                "group_code": c.group_code,
-                "level": c.level,
-            }
-        ],
-        ("source", "ext_id"),
-    )[(src, c.ext_id)]
+    # stessa competizione se nome e girone coincidono, qualunque sia la fonte: la Serie A di
+    # API-Football e quella di Highlightly sono una sola competizione
+    existing = session.scalar(
+        select(m.Competition.id).where(
+            m.Competition.sport_id == sport_id,
+            m.Competition.name == c.name,
+            m.Competition.group_code.is_not_distinct_from(c.group_code),
+        )
+    )
+    comp_id = (
+        existing
+        or _upsert(
+            session,
+            m.Competition,
+            [
+                {
+                    "sport_id": sport_id,
+                    "country_code": c.country_code,
+                    "source": src,
+                    "ext_id": c.ext_id,
+                    "name": c.name,
+                    "group_code": c.group_code,
+                    "level": c.level,
+                }
+            ],
+            ("source", "ext_id"),
+        )[(src, c.ext_id)]
+    )
     _upsert(
         session,
         m.CompetitionSeason,
@@ -178,24 +333,11 @@ def _import_bundle(
         returning=False,
     )
 
-    team_ids = {
-        k[1]: v
-        for k, v in _upsert(
-            session,
-            m.Team,
-            [
-                {
-                    "sport_id": sport_id,
-                    "country_code": t.country_code,
-                    "source": src,
-                    "ext_id": t.ext_id,
-                    "name": t.name,
-                }
-                for t in b.teams
-            ],
-            ("source", "ext_id"),
-        ).items()
-    }
+    team_ids = (
+        _match_teams(session, b.teams, src, sport_id)
+        if match_existing
+        else {k[1]: v for k, v in _upsert_teams(session, b.teams, src, sport_id).items()}
+    )
     owner_exts = {s.owner_team_ext for s in b.squad if s.owner_team_ext} - set(team_ids)
     if owner_exts:  # club proprietari dei prestiti, importati con un altro bundle
         rows = session.execute(
@@ -204,30 +346,19 @@ def _import_bundle(
             )
         )
         team_ids |= {ext: tid for ext, tid in rows}
-    player_ids = {
-        k[1]: v
-        for k, v in _upsert(
-            session,
-            m.Player,
-            [
-                {
-                    "sport_id": sport_id,
-                    "source": src,
-                    "ext_id": p.ext_id,
-                    "first_name": p.first_name,
-                    "last_name": p.last_name,
-                    "birth_date": p.birth_date,
-                    "nationalities": list(p.nationalities),
-                    "foot": p.foot,
-                    "height_cm": p.height_cm,
-                    "primary_position": p.primary_position,
-                    "secondary_positions": list(p.secondary_positions),
-                }
-                for p in b.players
-            ],
-            ("source", "ext_id"),
-        ).items()
-    }
+    player_ids = (
+        _match_players(session, b.players, src, sport_id)
+        if match_existing
+        else {
+            k[1]: v
+            for k, v in _upsert(
+                session,
+                m.Player,
+                [_player_row(p, src, sport_id) for p in b.players],
+                ("source", "ext_id"),
+            ).items()
+        }
+    )
     scope = {"competition_id": comp_id, "season_id": season_id}
 
     _upsert(
@@ -359,10 +490,70 @@ def _import_bundle(
         returning=False,
     )
 
+    _import_transfers(session, b, src, team_ids, player_ids, source_id)
+
     for name, n in (
         ("matches", len(b.matches)),
+        ("transfers", len(b.transfers)),
         ("appearances", len(b.appearances)),
         ("events", len(b.events)),
         ("stats", len(b.stats)),
     ):
         report.add(name, n)
+
+
+def _import_transfers(
+    session: Session,
+    b: SeasonBundle,
+    src: str,
+    team_ids: dict[str, int],
+    player_ids: dict[str, int],
+    source_id: int,
+) -> None:
+    """Trasferimenti del bundle. Giocatori e squadre fuori dal bundle si cercano tra quelli
+    già importati dalla stessa fonte; trasferimenti di giocatori sconosciuti si saltano."""
+    if not b.transfers:
+        return
+    exts = {t.player_ext for t in b.transfers} - set(player_ids)
+    known = dict(
+        session.execute(
+            select(m.Player.ext_id, m.Player.id).where(
+                m.Player.source == src, m.Player.ext_id.in_(exts)
+            )
+        ).all()
+    ) | dict(
+        session.execute(
+            select(m.PlayerAlias.ext_id, m.PlayerAlias.player_id).where(
+                m.PlayerAlias.source == src, m.PlayerAlias.ext_id.in_(exts)
+            )
+        ).all()
+    )
+    teams = {ext for t in b.transfers for ext in (t.from_team_ext, t.to_team_ext) if ext} - set(
+        team_ids
+    )
+    team_known = dict(
+        session.execute(
+            select(m.Team.ext_id, m.Team.id).where(m.Team.source == src, m.Team.ext_id.in_(teams))
+        ).all()
+    )
+    pids, tids = player_ids | known, team_ids | team_known
+    _upsert(
+        session,
+        m.Transfer,
+        [
+            {
+                "player_id": pids[t.player_ext],
+                "on_date": t.on,
+                "type": t.type,
+                "from_team_name": t.from_team_name,
+                "to_team_name": t.to_team_name,
+                "from_team_id": tids.get(t.from_team_ext or ""),
+                "to_team_id": tids.get(t.to_team_ext or ""),
+                "source_id": source_id,
+            }
+            for t in b.transfers
+            if t.player_ext in pids
+        ],
+        ("player_id", "on_date", "to_team_name"),
+        returning=False,
+    )

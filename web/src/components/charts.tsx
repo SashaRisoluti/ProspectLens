@@ -145,3 +145,26 @@ export function LensTrend({ points, lensName }: { points: TrendPoint[]; lensName
     </ChartCard>
   );
 }
+
+/** Lente D: Livello dopo il salto contro il Livello atteso mantenendo l'Indice talento. */
+export function JumpTrend({ path }: { path: { season_year: number; level: number | null; expected: number | null }[] }) {
+  const t = useTranslations("charts");
+  const data = path.map((p) => ({ season: `${p.season_year}-${String((p.season_year + 1) % 100).padStart(2, "0")}`, level: p.level, expected: p.expected }));
+  return (
+    <ChartCard title={t("jump_title")} how={t("jump_how")}>
+      <div className="h-64" role="img" aria-label={data.map((d) => `${d.season}: ${fmtNumber(d.level, 2) ?? "—"} / ${fmtNumber(d.expected, 2) ?? "—"}`).join(", ")}>
+        <ResponsiveContainer>
+          <ComposedChart data={data} margin={{ left: -8, right: 8 }}>
+            <CartesianGrid stroke="var(--border)" vertical={false} />
+            <XAxis dataKey="season" tick={{ fill: "var(--muted)", fontSize: 12 }} />
+            <YAxis tick={{ fill: "var(--muted)", fontSize: 12 }} />
+            <Line dataKey="expected" name={t("expected")} stroke="var(--muted)" strokeDasharray="5 4" dot={false} isAnimationActive={false} />
+            <Line dataKey="level" name={t("level")} stroke="var(--pct-4)" strokeWidth={2} dot isAnimationActive={false} />
+            <ChartLegend wrapperStyle={{ fontSize: 12 }} />
+            <Tooltip contentStyle={{ background: "var(--surface)", border: "1px solid var(--border)", color: "var(--fg)" }} />
+          </ComposedChart>
+        </ResponsiveContainer>
+      </div>
+    </ChartCard>
+  );
+}
