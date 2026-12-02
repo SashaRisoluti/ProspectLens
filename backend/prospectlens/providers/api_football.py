@@ -178,6 +178,8 @@ class ApiFootballProvider(DataProvider):
                 for d in self._ok(self.client.get("fixtures", {"id": fid})):
                     self._match_detail(d, b, players)
         self._season_stats(t, name, set(teams), b, players)
+        if self.match_details:
+            self._stats_from_details(t, b, players)
         if season_meta["coverage"].get("injuries"):
             for row in self._ok(self.client.get("injuries", params, ttl=self._live)):
                 start = _date((row.get("fixture") or {}).get("date"))
@@ -348,6 +350,68 @@ class ApiFootballProvider(DataProvider):
                     if s is not None:
                         self._add_player(row["player"], s, team, b, players)
                 page += 1
+
+    def _stats_from_details(
+        self, t: LeagueSeason, b: SeasonBundle, players: dict[str, PlayerRec]
+    ) -> None:
+        """Statistiche stagionali ricostruite da formazioni ed eventi, per chi ha presenze ma
+        nessuna statistica dal fornitore (es. Serie C e Primavera dal 2025-26, dove /players
+        risponde vuoto): minuti, presenze, titolarità, gol, assist, cartellini. Sono le
+        stesse statistiche base che la Serie C ha negli anni precedenti."""
+        have = {(s.player_ext, s.team_ext) for s in b.stats}
+        agg: dict[tuple[str, str], dict[str, float]] = {}
+        for a in b.appearances:
+            key = (a.player_ext, a.team_ext)
+            if key in have:
+                continue
+            keys = ("minutes", "apps", "starts", "goals", "assists", "yellow_cards", "red_cards")
+            x = agg.setdefault(key, dict.fromkeys(keys, 0.0))
+            x["minutes"] += a.minute_out - a.minute_in
+            x["apps"] += 1
+            x["starts"] += a.started
+        for e in b.events:
+            scorer = agg.get((e.player_ext or "", e.team_ext))
+            if scorer is not None and e.type == "goal":
+                scorer["goals"] += 1
+            if scorer is not None and e.type in ("yellow", "red"):
+                scorer[f"{e.type}_cards"] += 1
+            helper = agg.get((e.related_player_ext or "", e.team_ext))
+            if helper is not None and e.type == "goal":
+                helper["assists"] += 1
+        for (pid, team), x in agg.items():
+            if x["minutes"] <= 0:
+                continue
+            b.stats.append(
+                PlayerSeasonStatRec(
+                    pid,
+                    team,
+                    int(x["minutes"]),
+                    int(x["apps"]),
+                    int(x["starts"]),
+                    {k: x[k] for k in ("goals", "assists", "yellow_cards", "red_cards")},
+                )
+            )
+            if players[pid].birth_date is None:  # preso dalla formazione: manca l'anagrafica
+                self._profile(pid, t.season, players)
+
+    def _profile(self, pid: str, season: int, players: dict[str, PlayerRec]) -> None:
+        """Anagrafica di un giocatore visto solo nelle formazioni (una richiesta, in cache)."""
+        rows = self._ok(self.client.get("players", {"id": pid, "season": season}))
+        p = (rows[0].get("player") if rows else None) or {}
+        if not p:
+            return
+        nat = self._country.get(p.get("nationality") or "")
+        old = players[pid]
+        players[pid] = PlayerRec(
+            pid,
+            p.get("firstname") or old.first_name,
+            p.get("lastname") or old.last_name,
+            _date((p.get("birth") or {}).get("date")),
+            (nat,) if nat else old.nationalities,
+            old.foot,
+            _height(p.get("height")),
+            old.primary_position,
+        )
 
     def _add_player(
         self,

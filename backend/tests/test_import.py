@@ -164,3 +164,16 @@ def test_one_source_per_competition_season(db: Session) -> None:
     af = _bundle("af-1", "Pisa", [("af-7", "Mario", "Rossi")], "2026-27")
     with pytest.raises(ValueError, match="già importata da highlightly"):
         import_provider(db, _Provider("api-football", [af], False), sport_id)
+
+
+def test_reimport_without_birth_date_keeps_it(db: Session) -> None:
+    from dataclasses import replace
+
+    sport_id = ensure_sport(db, "football", "Calcio")
+    first = _bundle("af-1", "Pisa", [("af-7", "Mario", "Rossi")], "2024-25")
+    import_provider(db, _Provider("api-football", [first], False), sport_id)
+    again = _bundle("af-1", "Pisa", [("af-7", "Mario", "Rossi")], "2025-26")
+    again.players = [replace(p, birth_date=None) for p in again.players]  # da formazione
+    import_provider(db, _Provider("api-football", [again], False), sport_id)
+    player = db.scalars(select(m.Player)).one()
+    assert player.birth_date is not None

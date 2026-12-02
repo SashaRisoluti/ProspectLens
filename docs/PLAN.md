@@ -623,3 +623,11 @@ trasferimenti, dettaglio partite, stagioni 2019-2021.
 `API_FOOTBALL_MIN_INTERVAL=6.5` e `API_FOOTBALL_MAX_PAGES=3`. Le voci non più accessibili
 vengono saltate. Serie C e Primavera smettono di aggiornarsi; Serie A e B continuano con
 Highlightly.
+
+**Ricostruzione dal dettaglio partite (2 dicembre 2026).** Per Serie C e Primavera 2025-26 e
+2026-27, API-Football risponde vuoto all'elenco giocatori per squadra, anche se dichiara la
+copertura. Per chi ha presenze ma nessuna statistica, le statistiche stagionali si
+ricostruiscono da formazioni ed eventi: minuti, presenze, titolarità, gol, assist,
+cartellini (le stesse statistiche base della Serie C degli anni precedenti). I giocatori
+visti solo in formazione ricevono l'anagrafica con `/players?id=` (una richiesta ciascuno).
+Un nuovo import non cancella più data di nascita, altezza e piede già noti.

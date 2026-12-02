@@ -138,7 +138,14 @@ class FakeClient(ApiFootballClient):
     def get(
         self, endpoint: str, params: dict[str, Any] | None = None, ttl: timedelta | None = None
     ) -> dict[str, Any]:
-        return RESPONSES[(endpoint, tuple(sorted((params or {}).items())))]
+        params = params or {}
+        if endpoint == "players" and "id" in params:  # anagrafica di chi è solo in formazione
+            if params["id"] != "210":
+                return {"errors": [], "response": []}
+            player = {"id": 210, "firstname": "Mario", "lastname": "Ala", "nationality": "Italy",
+                      "birth": {"date": "2003-05-04"}, "height": "178 cm"}  # fmt: skip
+            return {"errors": [], "response": [{"player": player}]}
+        return RESPONSES[(endpoint, tuple(sorted(params.items())))]
 
 
 def test_provider_maps_api_football_responses() -> None:
@@ -167,9 +174,17 @@ def test_provider_maps_api_football_responses() -> None:
     striker = next(p for p in b.players if p.ext_id == "110")
     assert striker.nationalities == ("IT",) and striker.height_cm == 183
     assert striker.primary_position == "FW"
-    [stat] = b.stats
+    stats = {s.player_ext: s for s in b.stats}
+    stat = stats["110"]  # dal fornitore
     assert stat.team_ext == str(HOME)
     assert stat.stats == {"goals": 7, "assists": 2, "yellow_cards": 3, "red_cards": 1}
+    # gli altri, che il fornitore non elenca, sono ricostruiti da formazioni ed eventi
+    away_minutes = sum(s.minutes for s in b.stats if s.team_ext == str(AWAY))
+    assert away_minutes == 990
+    scorer = stats["210"]
+    assert scorer.stats["goals"] == 1 and scorer.appearances == 1
+    ala = next(p for p in b.players if p.ext_id == "210")
+    assert ala.birth_date is not None and ala.height_cm == 178  # anagrafica recuperata
 
 
 def test_competition_levels_put_primavera_below_the_senior_pyramid() -> None:

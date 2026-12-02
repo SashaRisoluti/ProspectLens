@@ -13,7 +13,7 @@ from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, field
 from typing import Any
 
-from sqlalchemy import delete, insert, select
+from sqlalchemy import delete, func, insert, select
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.orm import Session
 
@@ -82,8 +82,10 @@ def _upsert(
     rows: Sequence[dict[str, Any]],
     key: tuple[str, ...],
     returning: bool = True,
+    keep: tuple[str, ...] = (),
 ) -> dict[tuple[Any, ...], int]:
-    """INSERT ... ON CONFLICT (key) DO UPDATE. Restituisce chiave -> id."""
+    """INSERT ... ON CONFLICT (key) DO UPDATE. Restituisce chiave -> id. Le colonne in `keep`
+    non si sovrascrivono con un valore vuoto (es. data di nascita già nota)."""
     unique = list({tuple(r[k] for k in key): r for r in rows}.values())
     ids: dict[tuple[Any, ...], int] = {}
     if not unique:
@@ -93,7 +95,11 @@ def _upsert(
     size = max(1, _MAX_PARAMS // len(cols))
     for i in range(0, len(unique), size):
         stmt = pg_insert(model).values(unique[i : i + size])
-        update = {c: stmt.excluded[c] for c in cols if c not in key}
+        update = {
+            c: func.coalesce(stmt.excluded[c], table.c[c]) if c in keep else stmt.excluded[c]
+            for c in cols
+            if c not in key
+        }
         stmt = (
             stmt.on_conflict_do_update(index_elements=list(key), set_=update)
             if update
@@ -370,6 +376,7 @@ def _import_bundle(
                 m.Player,
                 [_player_row(p, src, sport_id) for p in b.players],
                 ("source", "ext_id"),
+                keep=("birth_date", "height_cm", "foot"),
             ).items()
         }
     )
