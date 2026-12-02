@@ -16,6 +16,7 @@ una voce in HIGHLIGHTLY_IMPORT_PLAN.
 """
 
 import hashlib
+import http.client
 import json
 import logging
 import os
@@ -141,7 +142,13 @@ class HighlightlyClient:
                 if exc.code < 500:
                     raise HighlightlyError(f"{endpoint}: HTTP {exc.code}") from None
                 log.warning("%s: HTTP %s, nuovo tentativo", endpoint, exc.code)
-            except (urllib.error.URLError, TimeoutError) as exc:
+            # connessione chiusa o interrotta dal server: si riprova come per gli errori di rete
+            except (
+                urllib.error.URLError,
+                TimeoutError,
+                ConnectionError,
+                http.client.HTTPException,
+            ) as exc:
                 log.warning("%s: errore di rete (%s), nuovo tentativo", endpoint, exc)
             time.sleep(5.0 * 2**attempt)
         raise HighlightlyError(f"{endpoint}: troppi tentativi falliti")
