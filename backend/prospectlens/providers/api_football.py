@@ -41,8 +41,8 @@ COMPETITIONS = [
     (r"^Serie B$", "Serie B", 2),
     (r"^Serie C - Girone [A-C]$", "Serie C", 3),
     (r"^Serie D - Girone [A-I]$", "Serie D", 4),
-    (r"^Campionato Primavera - 1$", "Primavera 1", 0),
-    (r"^Campionato Primavera - 2$", "Primavera 2", 0),
+    # campionato giovanile: sotto la Serie D nella scala. Livello 0 sarebbe "sopra la Serie A"
+    (r"^Campionato Primavera - 1$", "Primavera 1", 5),
 ]
 POSITION = {
     "Goalkeeper": "GK",

@@ -542,3 +542,11 @@ della fase).
   calibrazione buona.
 - Pendenza, crescita oltre l'atteso e salto di contesto restano tra i componenti, come
   descrizione del percorso.
+
+**Serie A e Primavera 1 (2 dicembre 2026):** aggiunte al piano di import da API-Football
+(ID 135 e 705, stagioni 2022-2024, circa 360 richieste, 4 giorni sul piano Free), prima del
+dettaglio partite. La Primavera 1 ha livello 5, sotto la Serie D: con il livello 0 di prima
+il motore l'avrebbe letta come "sopra la Serie A". Con la Serie A nei dati la lente A
+diventa calcolabile anche per la Serie B. La verifica di Highlightly come seconda fonte
+([highlightly-coverage.md](highlightly-coverage.md)) ha dato esito negativo: non ha la Serie C
+di campionato né la Primavera 1, e i profili della Serie C sono quasi tutti vuoti.

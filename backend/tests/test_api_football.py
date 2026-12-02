@@ -170,3 +170,12 @@ def test_provider_maps_api_football_responses() -> None:
     [stat] = b.stats
     assert stat.team_ext == str(HOME)
     assert stat.stats == {"goals": 7, "assists": 2, "yellow_cards": 3, "red_cards": 1}
+
+
+def test_competition_levels_put_primavera_below_the_senior_pyramid() -> None:
+    from prospectlens.providers.api_football import match_competition
+
+    assert match_competition("Serie A") == ("Serie A", 1)
+    assert match_competition("Campionato Primavera - 1") == ("Primavera 1", 5)  # mai 0
+    assert match_competition("Campionato Primavera - 2") is None
+    assert match_competition("Coppa Italia Serie C") is None
