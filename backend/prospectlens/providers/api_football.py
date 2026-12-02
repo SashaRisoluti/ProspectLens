@@ -10,6 +10,7 @@ informazione su prestiti; ruolo solo per macro-ruolo.
 """
 
 import logging
+import os
 import re
 from collections.abc import Iterator
 from dataclasses import dataclass
@@ -101,7 +102,7 @@ class ApiFootballProvider(DataProvider):
         client: ApiFootballClient,
         targets: list[LeagueSeason],
         match_details: bool = False,
-        max_pages: int = 3,  # limite del piano Free per l'elenco giocatori
+        max_pages: int | None = None,  # default API_FOOTBALL_MAX_PAGES, o 3 (limite del Free)
         transfers: bool = False,
     ) -> None:
         """match_details: scarica formazioni ed eventi, una richiesta per partita (sul piano
@@ -109,7 +110,8 @@ class ApiFootballProvider(DataProvider):
         self.client = client
         self.targets = targets
         self.match_details = match_details
-        self.max_pages = max_pages
+        self.max_pages = max_pages or int(os.environ.get("API_FOOTBALL_MAX_PAGES", 3))
+        self._live: timedelta | None = None
         self.transfers = transfers  # una richiesta per squadra (/transfers?team=)
 
     def bundles(self) -> Iterator[SeasonBundle]:
@@ -146,7 +148,9 @@ class ApiFootballProvider(DataProvider):
             date.fromisoformat(season_meta["end"]),
         )
         params = {"league": t.league_id, "season": t.season}
-        fixtures = self._ok(self.client.get("fixtures", params))
+        # stagione in corso: calendario, rose e statistiche cambiano, la cache dura un giorno
+        self._live = timedelta(days=1) if season.end >= date.today() else None
+        fixtures = self._ok(self.client.get("fixtures", params, ttl=self._live))
         b = SeasonBundle(comp, season, frozenset())
         teams: dict[str, TeamRec] = {}
         players: dict[str, PlayerRec] = {}
@@ -175,7 +179,7 @@ class ApiFootballProvider(DataProvider):
                     self._match_detail(d, b, players)
         self._season_stats(t, name, set(teams), b, players)
         if season_meta["coverage"].get("injuries"):
-            for row in self._ok(self.client.get("injuries", params)):
+            for row in self._ok(self.client.get("injuries", params, ttl=self._live)):
                 start = _date((row.get("fixture") or {}).get("date"))
                 pid = str(row["player"]["id"])
                 if start and pid in players:
@@ -328,7 +332,9 @@ class ApiFootballProvider(DataProvider):
         for team in sorted(teams):
             page, pages = 1, 1
             while page <= min(pages, self.max_pages):
-                body = self.client.get("players", {"team": team, "season": t.season, "page": page})
+                body = self.client.get(
+                    "players", {"team": team, "season": t.season, "page": page}, ttl=self._live
+                )
                 pages = int((body.get("paging") or {}).get("total") or 1)
                 if page == 1 and pages > self.max_pages:
                     log.warning(

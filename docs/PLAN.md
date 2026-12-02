@@ -594,3 +594,32 @@ della Fase 7, che potrà poi avvisare quando un giocatore seguito va sotto le at
 - Highlightly sul piano gratuito: circa 1.300 richieste per la stagione in corso di A e B
   (circa 14 giorni) e circa 1.900 per la 2025-26.
 - Condizioni d'uso di Highlightly non verificate: dati solo per uso interno.
+
+## Fase 6c — Mese di piano Pro di API-Football (dal 2 dicembre 2026 al 2 gennaio 2027)
+
+**Fonti per stagione**
+| Competizione e stagione | Fonte |
+|---|---|
+| Serie A e B 2026-27 (in corso) | solo Highlightly |
+| Serie A e B fino al 2025-26 | API-Football |
+| Serie C e Primavera 2026-27 | API-Football Pro: fotografia fino a fine mese, poi ferma |
+| Tutto il resto, 2019-2025 | API-Football |
+
+**Regola:** una sola fonte per competizione e stagione. L'importer rifiuta una seconda fonte,
+che altrimenti conterebbe le partite due volte e mescolerebbe definizioni diverse delle
+statistiche.
+
+**Modifiche**
+- Stagione in corso: la cache di API-Football dura un giorno.
+- Pagine di giocatori per squadra configurabili (`API_FOOTBALL_MAX_PAGES`): con il Pro si
+  recuperano i giocatori oltre la terza pagina.
+
+**Impostazioni del mese:** `API_DAILY_BUDGET=7300`, `API_FOOTBALL_MIN_INTERVAL=0.3` (il
+piano consente 300 richieste al minuto), `API_FOOTBALL_MAX_PAGES=10`. Il piano di import ha
+67 voci, in ordine di priorità: base, stagione in corso di Serie C e Primavera, 2025-26,
+trasferimenti, dettaglio partite, stagioni 2019-2021.
+
+**A fine mese (2 gennaio 2027):** nel `.env` rimettere `API_DAILY_BUDGET=95`,
+`API_FOOTBALL_MIN_INTERVAL=6.5` e `API_FOOTBALL_MAX_PAGES=3`. Le voci non più accessibili
+vengono saltate. Serie C e Primavera smettono di aggiornarsi; Serie A e B continuano con
+Highlightly.

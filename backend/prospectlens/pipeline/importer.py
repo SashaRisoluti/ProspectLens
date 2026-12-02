@@ -317,6 +317,20 @@ def _import_bundle(
             ("source", "ext_id"),
         )[(src, c.ext_id)]
     )
+    # una sola fonte per competizione e stagione: due fonti conterebbero le partite due volte
+    # e si sovrascriverebbero le statistiche stagionali con definizioni diverse
+    owner = session.scalar(
+        select(m.DataSource.provider)
+        .join(m.CompetitionSeason, m.CompetitionSeason.source_id == m.DataSource.id)
+        .where(
+            m.CompetitionSeason.competition_id == comp_id,
+            m.CompetitionSeason.season_id == season_id,
+        )
+    )
+    if owner is not None and owner != src:
+        raise ValueError(
+            f"{c.name} {b.season.label} è già importata da {owner}: fonte {src} saltata"
+        )
     _upsert(
         session,
         m.CompetitionSeason,

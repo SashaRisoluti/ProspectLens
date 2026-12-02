@@ -152,3 +152,15 @@ def test_plan_skips_inaccessible_entries(db: Session) -> None:
     _run_plan(db, sport_id, [([136], 2019, set()), ([136], 2024, set())], make)
     assert made == [2019, 2024]
     assert db.scalar(select(func.count()).select_from(m.Player)) == 1
+
+
+def test_one_source_per_competition_season(db: Session) -> None:
+    import pytest
+
+    sport_id = ensure_sport(db, "football", "Calcio")
+    hl = _bundle("hl-10", "Pisa", [("hl-70", "Mario", "Rossi")], "2026-27")
+    import_provider(db, _Provider("highlightly", [hl], True), sport_id)
+    import_provider(db, _Provider("highlightly", [hl], True), sport_id)  # stessa fonte: ok
+    af = _bundle("af-1", "Pisa", [("af-7", "Mario", "Rossi")], "2026-27")
+    with pytest.raises(ValueError, match="già importata da highlightly"):
+        import_provider(db, _Provider("api-football", [af], False), sport_id)
