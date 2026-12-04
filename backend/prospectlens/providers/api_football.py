@@ -57,6 +57,9 @@ POSITION = {
     "F": "FW",
 }
 FINISHED = {"FT", "AET", "PEN"}
+# Solo la stagione regolare ("Regular Season - 12", "Girone A - 12"). Playoff, finali e
+# supercoppe coinvolgono squadre di gironi diversi: mescolerebbero squadre e partite.
+REGULAR_ROUND = re.compile(r"^(Regular Season|Girone [A-I]) - \d+$")
 FULL_TIME = 90
 
 
@@ -150,7 +153,11 @@ class ApiFootballProvider(DataProvider):
         params = {"league": t.league_id, "season": t.season}
         # stagione in corso: calendario, rose e statistiche cambiano, la cache dura un giorno
         self._live = timedelta(days=1) if season.end >= date.today() else None
-        fixtures = self._ok(self.client.get("fixtures", params, ttl=self._live))
+        fixtures = [
+            f
+            for f in self._ok(self.client.get("fixtures", params, ttl=self._live))
+            if REGULAR_ROUND.match((f.get("league") or {}).get("round") or "")
+        ]
         b = SeasonBundle(comp, season, frozenset())
         teams: dict[str, TeamRec] = {}
         players: dict[str, PlayerRec] = {}
@@ -392,11 +399,13 @@ class ApiFootballProvider(DataProvider):
                 )
             )
             if players[pid].birth_date is None:  # preso dalla formazione: manca l'anagrafica
-                self._profile(pid, t.season, players)
+                self._profile(pid, players)
 
-    def _profile(self, pid: str, season: int, players: dict[str, PlayerRec]) -> None:
+    def _profile(self, pid: str, players: dict[str, PlayerRec]) -> None:
         """Anagrafica di un giocatore visto solo nelle formazioni (una richiesta, in cache)."""
-        rows = self._ok(self.client.get("players", {"id": pid, "season": season}))
+        # senza stagione: con la stagione il fornitore risponde vuoto per chi non ha statistiche
+        # sue. Le risposte vuote durano una settimana in cache, poi si riprova.
+        rows = self._ok(self.client.get("players", {"id": pid}, ttl=timedelta(days=7)))
         p = (rows[0].get("player") if rows else None) or {}
         if not p:
             return

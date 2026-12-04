@@ -63,7 +63,15 @@ RESPONSES: dict[tuple[str, tuple[tuple[str, Any], ...]], dict[str, Any]] = {
     ("countries", ()): {"response": [{"name": "Italy", "code": "IT"}]},
     ("fixtures", (("league", LEAGUE), ("season", 2024))): {
         "errors": [],
-        "response": [_fixture(1, "FT", 2, 1), _fixture(2, "NS", None, None)],
+        "response": [
+            _fixture(1, "FT", 2, 1),
+            _fixture(2, "NS", None, None),
+            # playoff tra squadre di gironi diversi: non è una partita di questo girone
+            {
+                **_fixture(3, "FT", 1, 0),
+                "league": {"id": LEAGUE, "round": "Promotion Play-offs - Finals"},
+            },
+        ],
     },
     ("fixtures", (("id", 1),)): {
         "errors": [],
@@ -140,6 +148,7 @@ class FakeClient(ApiFootballClient):
     ) -> dict[str, Any]:
         params = params or {}
         if endpoint == "players" and "id" in params:  # anagrafica di chi è solo in formazione
+            assert "season" not in params  # con la stagione il fornitore risponde vuoto
             if params["id"] != "210":
                 return {"errors": [], "response": []}
             player = {"id": 210, "firstname": "Mario", "lastname": "Ala", "nationality": "Italy",
@@ -158,7 +167,8 @@ def test_provider_maps_api_football_responses() -> None:
         "B",
     )
     assert b.season.label == "2024-25"
-    assert len(b.matches) == 2 and b.matches[1].home_goals is None
+    assert [m.ext_id for m in b.matches] == ["1", "2"]  # il playoff è escluso
+    assert b.matches[1].home_goals is None
     assert b.data_types == {"results", "lineups", "substitutions", "events", "player_stats_basic"}
 
     minutes = {AWAY: 0, HOME: 0}

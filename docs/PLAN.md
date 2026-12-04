@@ -631,3 +631,14 @@ ricostruiscono da formazioni ed eventi: minuti, presenze, titolarità, gol, assi
 cartellini (le stesse statistiche base della Serie C degli anni precedenti). I giocatori
 visti solo in formazione ricevono l'anagrafica con `/players?id=` (una richiesta ciascuno).
 Un nuovo import non cancella più data di nascita, altezza e piede già noti.
+
+**Correzioni dopo il primo mese di Pro (4 dicembre 2026)**
+- Solo la stagione regolare: playoff, finali e supercoppe di API-Football non si importano più
+  (`REGULAR_ROUND`). Nelle stagioni 2019-2021 mescolavano squadre di gironi diversi (la Serie C
+  girone A arrivava a 44 squadre). Cancellate dal database 236 partite di playoff, con le loro
+  presenze ed eventi.
+- Anagrafica dei giocatori visti solo in formazione: `/players?id=` senza il parametro `season`
+  (con la stagione il fornitore rispondeva vuoto per 4.991 chiamate su 5.888). Le risposte
+  vuote restano in cache una settimana, poi si riprova.
+- Cancellati 30 file di cache con errori del piano Free del 18 novembre: per quelle voci il
+  worker non chiedeva più nulla.
