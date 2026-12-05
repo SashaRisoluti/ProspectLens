@@ -182,15 +182,11 @@ def test_reimport_without_birth_date_keeps_it(db: Session) -> None:
 def test_import_without_match_details_keeps_appearances(db: Session) -> None:
     from datetime import UTC, datetime
 
-    from prospectlens.providers.base import AppearanceRec, EventRec, MatchRec
+    from prospectlens.providers.base import AppearanceRec, EventRec, MatchRec, TeamRec
 
     sport_id = ensure_sport(db, "football", "Calcio")
     full = _bundle("af-1", "Pisa", [("af-7", "Mario", "Rossi")], "2024-25")
-    full.teams.append(
-        __import__("prospectlens.providers.base", fromlist=["TeamRec"]).TeamRec(
-            "af-2", "Lucca", "IT"
-        )
-    )
+    full.teams.append(TeamRec("af-2", "Lucca", "IT"))
     full.matches = [MatchRec("f1", 1, datetime(2024, 9, 1, tzinfo=UTC), "af-1", "af-2", 1, 0)]
     full.appearances = [AppearanceRec("f1", "af-7", "af-1", True, 0, 90)]
     full.events = [EventRec("f1", "af-1", "af-7", None, 30, "goal")]

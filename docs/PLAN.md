@@ -642,3 +642,9 @@ Un nuovo import non cancella più data di nascita, altezza e piede già noti.
   vuote restano in cache una settimana, poi si riprova.
 - Cancellati 30 file di cache con errori del piano Free del 18 novembre: per quelle voci il
   worker non chiedeva più nulla.
+
+**Correzioni del 5 dicembre 2026.** `/players?id` richiede la stagione (senza, ogni voce falliva
+con "The Season field is required"): ripristinata. Un import senza dettaglio partite (voce base o
+`:transfers`) non cancella più presenze ed eventi già salvati: prima li azzerava, con 30.784
+presenze perse su Serie C 2019-23, Primavera 2020-25 e Serie B 2025-26. Il dettaglio è in cache:
+rieseguire il piano lo ripopola senza richieste.
