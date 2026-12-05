@@ -399,13 +399,15 @@ class ApiFootballProvider(DataProvider):
                 )
             )
             if players[pid].birth_date is None:  # preso dalla formazione: manca l'anagrafica
-                self._profile(pid, players)
+                self._profile(pid, t.season, players)
 
-    def _profile(self, pid: str, players: dict[str, PlayerRec]) -> None:
+    def _profile(self, pid: str, season: int, players: dict[str, PlayerRec]) -> None:
         """Anagrafica di un giocatore visto solo nelle formazioni (una richiesta, in cache)."""
-        # senza stagione: con la stagione il fornitore risponde vuoto per chi non ha statistiche
-        # sue. Le risposte vuote durano una settimana in cache, poi si riprova.
-        rows = self._ok(self.client.get("players", {"id": pid}, ttl=timedelta(days=7)))
+        # la stagione è obbligatoria ("The Season field is required"). Il fornitore risponde
+        # vuoto per chi non ha statistiche in quella stagione: la risposta vuota resta in
+        # cache una settimana, poi si riprova.
+        params = {"id": pid, "season": season}
+        rows = self._ok(self.client.get("players", params, ttl=timedelta(days=7)))
         p = (rows[0].get("player") if rows else None) or {}
         if not p:
             return

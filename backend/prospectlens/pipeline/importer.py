@@ -424,8 +424,11 @@ def _import_bundle(
         ).items()
     }
     ids = list(match_ids.values())
-    session.execute(delete(m.Appearance).where(m.Appearance.match_id.in_(ids)))
-    session.execute(delete(m.MatchEvent).where(m.MatchEvent.match_id.in_(ids)))
+    # presenze ed eventi si sostituiscono solo se il bundle li porta: un import senza dettaglio
+    # partite (base o `:transfers`) non deve cancellare quelli già salvati
+    if b.appearances or b.events:
+        session.execute(delete(m.Appearance).where(m.Appearance.match_id.in_(ids)))
+        session.execute(delete(m.MatchEvent).where(m.MatchEvent.match_id.in_(ids)))
 
     def pid(ext: str | None) -> int | None:
         return player_ids[ext] if ext else None

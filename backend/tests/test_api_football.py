@@ -148,7 +148,7 @@ class FakeClient(ApiFootballClient):
     ) -> dict[str, Any]:
         params = params or {}
         if endpoint == "players" and "id" in params:  # anagrafica di chi è solo in formazione
-            assert "season" not in params  # con la stagione il fornitore risponde vuoto
+            assert "season" in params  # senza stagione il fornitore risponde con un errore
             if params["id"] != "210":
                 return {"errors": [], "response": []}
             player = {"id": 210, "firstname": "Mario", "lastname": "Ala", "nationality": "Italy",
