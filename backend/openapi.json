@@ -23,6 +23,70 @@
         "title": "AgeConfig",
         "type": "object"
       },
+      "AlertOut": {
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "player_id": {
+            "title": "Player Id",
+            "type": "integer"
+          },
+          "player_name": {
+            "title": "Player Name",
+            "type": "string"
+          },
+          "read": {
+            "title": "Read",
+            "type": "boolean"
+          },
+          "saved_search_id": {
+            "title": "Saved Search Id",
+            "type": "integer"
+          },
+          "saved_search_name": {
+            "title": "Saved Search Name",
+            "type": "string"
+          },
+          "season_label": {
+            "title": "Season Label",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "saved_search_id",
+          "saved_search_name",
+          "player_id",
+          "player_name",
+          "season_label",
+          "created_at",
+          "read"
+        ],
+        "title": "AlertOut",
+        "type": "object"
+      },
+      "CoefficientIn": {
+        "properties": {
+          "coefficient": {
+            "maximum": 5.0,
+            "minimum": -5.0,
+            "title": "Coefficient",
+            "type": "number"
+          }
+        },
+        "required": [
+          "coefficient"
+        ],
+        "title": "CoefficientIn",
+        "type": "object"
+      },
       "CompetitionOut": {
         "properties": {
           "group_code": {
@@ -164,6 +228,70 @@
           "data_sources"
         ],
         "title": "ConfigOut",
+        "type": "object"
+      },
+      "DataStatusRow": {
+        "properties": {
+          "appearances": {
+            "title": "Appearances",
+            "type": "integer"
+          },
+          "competition": {
+            "title": "Competition",
+            "type": "string"
+          },
+          "data_types": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Data Types",
+            "type": "array"
+          },
+          "fetched_at": {
+            "format": "date-time",
+            "title": "Fetched At",
+            "type": "string"
+          },
+          "group_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Group Code"
+          },
+          "matches": {
+            "title": "Matches",
+            "type": "integer"
+          },
+          "season": {
+            "title": "Season",
+            "type": "string"
+          },
+          "source": {
+            "title": "Source",
+            "type": "string"
+          },
+          "stat_rows": {
+            "title": "Stat Rows",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "competition",
+          "group_code",
+          "season",
+          "source",
+          "fetched_at",
+          "matches",
+          "stat_rows",
+          "appearances",
+          "data_types"
+        ],
+        "title": "DataStatusRow",
         "type": "object"
       },
       "Goal": {
@@ -370,6 +498,61 @@
           "status"
         ],
         "title": "ItemPatch",
+        "type": "object"
+      },
+      "LeagueStrengthOut": {
+        "properties": {
+          "coefficient": {
+            "title": "Coefficient",
+            "type": "number"
+          },
+          "competition_id": {
+            "title": "Competition Id",
+            "type": "integer"
+          },
+          "default_coefficient": {
+            "title": "Default Coefficient",
+            "type": "number"
+          },
+          "group_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Group Code"
+          },
+          "level": {
+            "title": "Level",
+            "type": "integer"
+          },
+          "n_movers": {
+            "title": "N Movers",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "source": {
+            "title": "Source",
+            "type": "string"
+          }
+        },
+        "required": [
+          "competition_id",
+          "name",
+          "group_code",
+          "level",
+          "coefficient",
+          "default_coefficient",
+          "n_movers",
+          "source"
+        ],
+        "title": "LeagueStrengthOut",
         "type": "object"
       },
       "LensScore": {
@@ -741,6 +924,22 @@
         "title": "NoteOut",
         "type": "object"
       },
+      "PasswordIn": {
+        "properties": {
+          "password": {
+            "description": "almeno 12 caratteri",
+            "maxLength": 256,
+            "minLength": 12,
+            "title": "Password",
+            "type": "string"
+          }
+        },
+        "required": [
+          "password"
+        ],
+        "title": "PasswordIn",
+        "type": "object"
+      },
       "PlayerRow": {
         "properties": {
           "age": {
@@ -1090,6 +1289,60 @@
         "title": "Roles",
         "type": "object"
       },
+      "SavedSearchIn": {
+        "properties": {
+          "name": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "params": {
+            "$ref": "#/components/schemas/SearchParams"
+          }
+        },
+        "required": [
+          "name",
+          "params"
+        ],
+        "title": "SavedSearchIn",
+        "type": "object"
+      },
+      "SavedSearchOut": {
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "params": {
+            "additionalProperties": true,
+            "title": "Params",
+            "type": "object"
+          },
+          "unread": {
+            "title": "Unread",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "params",
+          "unread",
+          "created_at"
+        ],
+        "title": "SavedSearchOut",
+        "type": "object"
+      },
       "SearchOut": {
         "properties": {
           "goal": {
@@ -1151,6 +1404,191 @@
           "items"
         ],
         "title": "SearchOut",
+        "type": "object"
+      },
+      "SearchParams": {
+        "properties": {
+          "age_max": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "vuoto = tetto della lente",
+            "title": "Age Max"
+          },
+          "age_min": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Age Min"
+          },
+          "competition_id": {
+            "default": [],
+            "items": {
+              "type": "integer"
+            },
+            "title": "Competition Id",
+            "type": "array"
+          },
+          "competition_level": {
+            "default": [],
+            "items": {
+              "type": "integer"
+            },
+            "title": "Competition Level",
+            "type": "array"
+          },
+          "eu": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Eu"
+          },
+          "goal": {
+            "default": "growth",
+            "enum": [
+              "growth",
+              "impact",
+              "longevity",
+              "jump",
+              "custom"
+            ],
+            "title": "Goal",
+            "type": "string"
+          },
+          "macro": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Macro",
+            "type": "array"
+          },
+          "min_minutes": {
+            "default": 0,
+            "minimum": 0.0,
+            "title": "Min Minutes",
+            "type": "integer"
+          },
+          "min_reliability": {
+            "default": "low",
+            "enum": [
+              "low",
+              "medium",
+              "high"
+            ],
+            "title": "Min Reliability",
+            "type": "string"
+          },
+          "nationality": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nationality"
+          },
+          "order": {
+            "default": "desc",
+            "enum": [
+              "asc",
+              "desc"
+            ],
+            "title": "Order",
+            "type": "string"
+          },
+          "page": {
+            "default": 1,
+            "minimum": 1.0,
+            "title": "Page",
+            "type": "integer"
+          },
+          "page_size": {
+            "default": 25,
+            "maximum": 100.0,
+            "minimum": 1.0,
+            "title": "Page Size",
+            "type": "integer"
+          },
+          "position": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Position",
+            "type": "array"
+          },
+          "q": {
+            "anyOf": [
+              {
+                "maxLength": 64,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Q"
+          },
+          "season": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "es. 2024-25; vuoto = l'ultima",
+            "title": "Season"
+          },
+          "sort": {
+            "default": "score",
+            "title": "Sort",
+            "type": "string"
+          },
+          "w_growth": {
+            "default": 0,
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "W Growth",
+            "type": "integer"
+          },
+          "w_impact": {
+            "default": 0,
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "W Impact",
+            "type": "integer"
+          },
+          "w_longevity": {
+            "default": 0,
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "W Longevity",
+            "type": "integer"
+          }
+        },
+        "title": "SearchParams",
         "type": "object"
       },
       "SeasonDetail": {
@@ -1500,6 +1938,282 @@
   },
   "openapi": "3.1.0",
   "paths": {
+    "/api/admin/data-status": {
+      "get": {
+        "description": "Per competizione e stagione: fonte, data dell'import e quante righe ci sono.",
+        "operationId": "data_status_api_admin_data_status_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/DataStatusRow"
+                  },
+                  "title": "Response Data Status Api Admin Data Status Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Data Status",
+        "tags": [
+          "amministrazione"
+        ]
+      }
+    },
+    "/api/admin/league-strength": {
+      "get": {
+        "operationId": "league_strength_api_admin_league_strength_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/LeagueStrengthOut"
+                  },
+                  "title": "Response League Strength Api Admin League Strength Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "League Strength",
+        "tags": [
+          "amministrazione"
+        ]
+      }
+    },
+    "/api/admin/league-strength/{competition_id}": {
+      "delete": {
+        "description": "Torna alla stima della pipeline (al prossimo calcolo).",
+        "operationId": "release_league_strength_api_admin_league_strength__competition_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "competition_id",
+            "required": true,
+            "schema": {
+              "title": "Competition Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LeagueStrengthOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Release League Strength",
+        "tags": [
+          "amministrazione"
+        ]
+      },
+      "put": {
+        "description": "Fissa il coefficiente: la pipeline non lo ricalcola più. Vale dal prossimo calcolo.",
+        "operationId": "set_league_strength_api_admin_league_strength__competition_id__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "competition_id",
+            "required": true,
+            "schema": {
+              "title": "Competition Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CoefficientIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LeagueStrengthOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Set League Strength",
+        "tags": [
+          "amministrazione"
+        ]
+      }
+    },
+    "/api/alerts": {
+      "get": {
+        "operationId": "list_alerts_api_alerts_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "unread",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Unread",
+              "type": "boolean"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 100,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/AlertOut"
+                  },
+                  "title": "Response List Alerts Api Alerts Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Alerts",
+        "tags": [
+          "ricerche e avvisi"
+        ]
+      }
+    },
+    "/api/alerts/read": {
+      "post": {
+        "operationId": "read_all_api_alerts_read_post",
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Read All",
+        "tags": [
+          "ricerche e avvisi"
+        ]
+      }
+    },
+    "/api/alerts/unread-count": {
+      "get": {
+        "operationId": "unread_count_api_alerts_unread_count_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "type": "integer"
+                  },
+                  "title": "Response Unread Count Api Alerts Unread Count Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Unread Count",
+        "tags": [
+          "ricerche e avvisi"
+        ]
+      }
+    },
+    "/api/alerts/{alert_id}/read": {
+      "post": {
+        "operationId": "read_one_api_alerts__alert_id__read_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "alert_id",
+            "required": true,
+            "schema": {
+              "title": "Alert Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Read One",
+        "tags": [
+          "ricerche e avvisi"
+        ]
+      }
+    },
     "/api/auth/login": {
       "post": {
         "operationId": "login_api_auth_login_post",
@@ -1905,6 +2619,52 @@
         ]
       }
     },
+    "/api/org/users/{user_id}/password": {
+      "post": {
+        "description": "Nuova password scelta dall'amministratore (senza email: lo comunica lui). Chiude le\nsessioni aperte dell'utente.",
+        "operationId": "reset_password_api_org_users__user_id__password_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "user_id",
+            "required": true,
+            "schema": {
+              "title": "User Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PasswordIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Reset Password",
+        "tags": [
+          "organizzazione"
+        ]
+      }
+    },
     "/api/players/{player_id}": {
       "get": {
         "operationId": "profile_api_players__player_id__get",
@@ -2043,6 +2803,161 @@
         ]
       }
     },
+    "/api/players/{player_id}/report.pdf": {
+      "get": {
+        "operationId": "player_report_api_players__player_id__report_pdf_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "player_id",
+            "required": true,
+            "schema": {
+              "title": "Player Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "season",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Season"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Player Report",
+        "tags": [
+          "report"
+        ]
+      }
+    },
+    "/api/saved-searches": {
+      "get": {
+        "operationId": "list_saved_searches_api_saved_searches_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/SavedSearchOut"
+                  },
+                  "title": "Response List Saved Searches Api Saved Searches Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "List Saved Searches",
+        "tags": [
+          "ricerche e avvisi"
+        ]
+      },
+      "post": {
+        "operationId": "create_saved_search_api_saved_searches_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SavedSearchIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SavedSearchOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Saved Search",
+        "tags": [
+          "ricerche e avvisi"
+        ]
+      }
+    },
+    "/api/saved-searches/{search_id}": {
+      "delete": {
+        "operationId": "delete_saved_search_api_saved_searches__search_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "search_id",
+            "required": true,
+            "schema": {
+              "title": "Search Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Delete Saved Search",
+        "tags": [
+          "ricerche e avvisi"
+        ]
+      }
+    },
     "/api/search": {
       "get": {
         "operationId": "search_api_search_get",
@@ -2123,18 +3038,12 @@
             "name": "macro",
             "required": false,
             "schema": {
-              "anyOf": [
-                {
-                  "items": {
-                    "type": "string"
-                  },
-                  "type": "array"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Macro"
+              "default": [],
+              "items": {
+                "type": "string"
+              },
+              "title": "Macro",
+              "type": "array"
             }
           },
           {
@@ -2142,18 +3051,12 @@
             "name": "position",
             "required": false,
             "schema": {
-              "anyOf": [
-                {
-                  "items": {
-                    "type": "string"
-                  },
-                  "type": "array"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Position"
+              "default": [],
+              "items": {
+                "type": "string"
+              },
+              "title": "Position",
+              "type": "array"
             }
           },
           {
@@ -2197,18 +3100,12 @@
             "name": "competition_id",
             "required": false,
             "schema": {
-              "anyOf": [
-                {
-                  "items": {
-                    "type": "integer"
-                  },
-                  "type": "array"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Competition Id"
+              "default": [],
+              "items": {
+                "type": "integer"
+              },
+              "title": "Competition Id",
+              "type": "array"
             }
           },
           {
@@ -2216,18 +3113,12 @@
             "name": "competition_level",
             "required": false,
             "schema": {
-              "anyOf": [
-                {
-                  "items": {
-                    "type": "integer"
-                  },
-                  "type": "array"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Competition Level"
+              "default": [],
+              "items": {
+                "type": "integer"
+              },
+              "title": "Competition Level",
+              "type": "array"
             }
           },
           {
@@ -2723,6 +3614,46 @@
         "summary": "Update Item",
         "tags": [
           "shortlist e note"
+        ]
+      }
+    },
+    "/api/shortlists/{shortlist_id}/report.pdf": {
+      "get": {
+        "operationId": "shortlist_report_api_shortlists__shortlist_id__report_pdf_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "shortlist_id",
+            "required": true,
+            "schema": {
+              "title": "Shortlist Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Shortlist Report",
+        "tags": [
+          "report"
         ]
       }
     },

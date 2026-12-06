@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeft, GitCompareArrows, Trash2, X } from "lucide-react";
+import { ArrowLeft, FileDown, GitCompareArrows, Trash2, X } from "lucide-react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
@@ -48,6 +48,14 @@ export default function ShortlistPage() {
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h1 className="text-2xl font-bold">{data.name}</h1>
         <div className="flex gap-2">
+          <a
+            href={`/api/shortlists/${shortlistId}/report.pdf`}
+            download
+            className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-border bg-surface px-4 text-sm font-medium hover:bg-surface-2"
+          >
+            <FileDown aria-hidden className="h-4 w-4" />
+            {t("pdf")}
+          </a>
           <Button disabled={selected.length < 2 || selected.length > 4} onClick={() => router.push(`/confronto?${selected.map((s) => `ids=${s}`).join("&")}`)}>
             <GitCompareArrows aria-hidden className="h-4 w-4" />
             {t("compare_selected")}

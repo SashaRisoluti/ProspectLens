@@ -1,65 +1,22 @@
 """Ricerca con lente e filtri (vista `player_search`), profilo, confronto."""
 
 from datetime import date
-from typing import Annotated, Any, Literal
+from typing import Annotated, Any
 
 from fastapi import APIRouter, HTTPException, Query, status
 from pydantic import BaseModel
 from sqlalchemy import (
     ColumnElement,
-    Integer,
     and_,
-    column,
-    func,
-    literal,
     or_,
     select,
-    table,
-    true,
 )
 
 from prospectlens.api.deps import DB, Cfg, User
 from prospectlens.db import models as m
+from prospectlens.search import LENSES, SearchError, SearchParams, ps, run_search
 
 router = APIRouter(prefix="/api", tags=["giocatori"])
-
-LENSES = ("growth", "impact", "longevity", "jump")
-_COLS = [
-    "player_id",
-    "season_id",
-    "season_label",
-    "season_start",
-    "first_name",
-    "last_name",
-    "birth_date",
-    "nationalities",
-    "foot",
-    "height_cm",
-    "position",
-    "macro",
-    "age",
-    "is_eu",
-    "competition_id",
-    "competition_name",
-    "group_code",
-    "competition_level",
-    "team_id",
-    "team_name",
-    "minutes",
-    "level",
-    "talent_index",
-    "promotion_prob",
-    "reliability",
-    "level_pct",
-    "minutes_share",
-    "seasons_observed",
-    "search_name",
-]
-_LENS_COLS = [
-    f"{g}_{c}" for g in LENSES for c in ("status", "score", "ci_low", "ci_high", "reliability")
-]
-ps = table("player_search", *[column(c) for c in _COLS + _LENS_COLS])
-RANK = {"low": 0, "medium": 1, "high": 2}
 
 
 class LensScore(BaseModel):
@@ -145,121 +102,17 @@ def _row(r: Any, score: float | None) -> PlayerRow:
     )
 
 
-def _custom_score(weights: dict[str, int]) -> ColumnElement[Any]:
-    """Media pesata delle lenti disponibili: una lente senza punteggio non conta come 0,
-    il suo peso si ridistribuisce sulle altre."""
-    num = sum(
-        (literal(w) * func.coalesce(ps.c[f"{g}_score"], 0) for g, w in weights.items() if w),
-        literal(0.0),
-    )
-    den = sum(
-        (
-            literal(w) * (ps.c[f"{g}_score"].is_not(None)).cast(Integer)
-            for g, w in weights.items()
-            if w
-        ),
-        literal(0),
-    )
-    return num / func.nullif(den, 0)
-
-
-SORTS = {"score", "level", "talent_index", "promotion", "age", "minutes", "name"}
-
-
 @router.get("/search")
-def search(
-    db: DB,
-    cfg: Cfg,
-    _: User,
-    goal: Literal["growth", "impact", "longevity", "jump", "custom"] = "growth",
-    w_growth: Annotated[int, Query(ge=0, le=100)] = 0,
-    w_impact: Annotated[int, Query(ge=0, le=100)] = 0,
-    w_longevity: Annotated[int, Query(ge=0, le=100)] = 0,
-    season: str | None = Query(None, description="es. 2024-25; vuoto = l'ultima"),
-    macro: Annotated[list[str] | None, Query()] = None,
-    position: Annotated[list[str] | None, Query()] = None,
-    age_min: Annotated[float | None, Query(ge=0)] = None,
-    age_max: Annotated[float | None, Query(ge=0, description="vuoto = tetto della lente")] = None,
-    competition_id: Annotated[list[int] | None, Query()] = None,
-    competition_level: Annotated[list[int] | None, Query()] = None,
-    min_minutes: Annotated[int, Query(ge=0)] = 0,
-    min_reliability: Literal["low", "medium", "high"] = "low",
-    eu: bool | None = None,
-    nationality: str | None = None,
-    q: Annotated[str | None, Query(max_length=64)] = None,
-    sort: str = "score",
-    order: Literal["asc", "desc"] = "desc",
-    page: Annotated[int, Query(ge=1)] = 1,
-    page_size: Annotated[int, Query(ge=1, le=100)] = 25,
-) -> SearchOut:
-    if sort not in SORTS:
-        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, f"Ordinamento non valido: {sort}")
-    weights = None
-    if goal == "custom":
-        weights = {"growth": w_growth, "impact": w_impact, "longevity": w_longevity}
-        if sum(weights.values()) != 100:
-            raise HTTPException(
-                status.HTTP_422_UNPROCESSABLE_ENTITY,
-                "Nella lente personalizzata i pesi sommano 100.",
-            )
-        score = _custom_score(weights)
-        rel_col = ps.c.reliability  # la personalizzata filtra sull'affidabilità del Livello
-    else:
-        score = ps.c[f"{goal}_score"]
-        rel_col = ps.c[f"{goal}_reliability"]
-    if season is None:
-        season = db.scalar(select(ps.c.season_label).order_by(ps.c.season_start.desc()).limit(1))
-    if age_max is None:
-        age_max = cfg.age.max_search_age_by_goal.get(goal, cfg.age.max_search_age)
-
-    where: list[ColumnElement[bool]] = [ps.c.season_label == season, ps.c.age <= age_max]
-    if age_min is not None:
-        where.append(ps.c.age >= age_min)
-    if macro:
-        where.append(ps.c.macro.in_(macro))
-    if position:
-        where.append(ps.c.position.in_(position))
-    if competition_id:
-        where.append(ps.c.competition_id.in_(competition_id))
-    if competition_level:
-        where.append(ps.c.competition_level.in_(competition_level))
-    if min_minutes:
-        where.append(ps.c.minutes >= min_minutes)
-    if min_reliability != "low":
-        ok = [r for r, v in RANK.items() if v >= RANK[min_reliability]]
-        where.append(rel_col.in_(ok))
-    if eu is not None:
-        where.append(ps.c.is_eu.is_(eu))
-    if nationality:
-        where.append(ps.c.nationalities.any(nationality.upper()))
-    if q:
-        words = [w for w in q.lower().split() if w]
-        where.append(and_(*[ps.c.search_name.contains(w, autoescape=True) for w in words]))
-    cond = and_(true(), *where)
-
-    total = db.scalar(select(func.count()).select_from(ps).where(cond)) or 0
-    key = {
-        "score": score,
-        "level": ps.c.level,
-        "talent_index": ps.c.talent_index,
-        "promotion": ps.c.promotion_prob,
-        "age": ps.c.age,
-        "minutes": ps.c.minutes,
-        "name": ps.c.search_name,
-    }[sort]
-    ordering = key.desc().nulls_last() if order == "desc" else key.asc().nulls_last()
-    rows = db.execute(
-        select(ps, score.label("_score"))
-        .where(cond)
-        .order_by(ordering, ps.c.player_id)
-        .limit(page_size)
-        .offset((page - 1) * page_size)
-    ).all()
+def search(db: DB, cfg: Cfg, _: User, p: Annotated[SearchParams, Query()]) -> SearchOut:
+    try:
+        total, rows, season, weights = run_search(db, cfg, p)
+    except SearchError as exc:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, str(exc)) from None
     return SearchOut(
         total=total,
-        page=page,
-        page_size=page_size,
-        goal=goal,
+        page=p.page,
+        page_size=p.page_size,
+        goal=p.goal,
         weights=weights,
         season_label=season,
         items=[_row(r, r._score) for r in rows],

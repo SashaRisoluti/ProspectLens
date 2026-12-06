@@ -8,6 +8,7 @@ import { Suspense, useMemo, type ReactNode } from "react";
 
 import { AddToShortlist } from "@/components/add-to-shortlist";
 import { Legend } from "@/components/legend";
+import { SaveSearch } from "@/components/save-search";
 import { useSession } from "@/components/session";
 import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
@@ -239,7 +240,10 @@ function Results({ s, set }: { s: SearchState; set: (p: Partial<SearchState>) =>
           {t("title")} · {lensName}
           {data && <span className="ml-2 text-base font-normal text-muted">{t("count", { total: data.total })} · {data.season_label}</span>}
         </h1>
-        {s.goal === "custom" && <p className="text-sm text-muted">{t("weights_text", { growth: s.w_growth, impact: s.w_impact, longevity: s.w_longevity })}</p>}
+        <div className="flex flex-wrap items-center gap-3">
+          {s.goal === "custom" && <p className="text-sm text-muted">{t("weights_text", { growth: s.w_growth, impact: s.w_impact, longevity: s.w_longevity })}</p>}
+          <SaveSearch state={s} />
+        </div>
       </div>
       <Legend />
       {loading && !data ? (

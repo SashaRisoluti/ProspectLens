@@ -2,6 +2,11 @@
 # Contesto di build: la radice del repository.
 FROM python:3.12-slim
 
+# librerie di sistema di WeasyPrint (report PDF) e un font con le lettere accentate
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    libpango-1.0-0 libpangoft2-1.0-0 fonts-dejavu-core \
+    && rm -rf /var/lib/apt/lists/*
+
 RUN pip install --no-cache-dir uv==0.13.9
 
 ENV UV_COMPILE_BYTECODE=1 \

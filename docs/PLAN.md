@@ -648,3 +648,44 @@ con "The Season field is required"): ripristinata. Un import senza dettaglio par
 `:transfers`) non cancella più presenze ed eventi già salvati: prima li azzerava, con 30.784
 presenze perse su Serie C 2019-23, Primavera 2020-25 e Serie B 2025-26. Il dettaglio è in cache:
 rieseguire il piano lo ripopola senza richieste.
+
+## Esito della Fase 7 (6 dicembre 2026)
+
+**Fatto**
+- **Ricerche salvate:** lente, pesi e filtri con un nome; si riaprono dalla pagina `/ricerche`
+  e si eliminano. La ricerca vera sta in `search.py`, usata sia da `/api/search` sia dagli avvisi:
+  stessi risultati per costruzione.
+- **Avvisi in piattaforma:** dopo ogni calcolo, i giocatori che entrano tra i primi 50
+  risultati di una ricerca salvata (ordinati per punteggio della lente) generano un avviso.
+  La prima esecuzione è la base di partenza e nasce già letta; un giocatore che esce e rientra
+  non genera un secondo avviso. Contatore dei non letti nel menu, pagina `/avvisi`,
+  "segna come letti". Sono visibili a tutto il club, non agli altri club.
+- **Report PDF** (Jinja2 e WeasyPrint): profilo del giocatore (sintesi, lenti con il perché,
+  statistiche con barre e radar SVG, note del club) e shortlist. Solo valori e testi dell'app,
+  con l'avviso sull'uso interno dei dati.
+- **Area amministratore** (`org_admin` e `platform_admin`):
+  - utenti del club con creazione, attivazione e reset password, che chiude le sessioni
+    aperte;
+  - forza delle leghe: si fissa un coefficiente (la pipeline non lo ricalcola più) o si torna
+    alla stima; vale dal prossimo calcolo;
+  - stato dei dati per competizione e stagione: fonte, data dell'import, partite, statistiche
+    e presenze.
+- Nessuna migrazione: le tabelle `saved_search` e `alert` esistevano già dalla Fase 1.
+
+**Scelte e limiti**
+- Niente inviti via email né invio degli avvisi per email: l'amministratore comunica la
+  password di persona. Le email restano una fase successiva, come da specifica.
+- La forza delle leghe è globale per installazione: un coefficiente vale per tutti i club.
+- Gli avvisi seguono solo i nuovi ingressi nei primi 50 risultati, non i cambi di punteggio
+  dei giocatori già presenti, né l'andamento rispetto alle attese (lente D) per i giocatori in
+  shortlist: non richiesti dal piano, si possono aggiungere.
+- Le regole under per competizione e stagione non si modificano ancora da qui: il motore non
+  le usa nei punteggi (voce rimandata della Fase 3).
+
+**Da verificare quando i dati della stagione corrente saranno completi**
+- Che gli avvisi arrivino davvero sui dati reali dopo un aggiornamento: nei test si
+  simula l'ingresso di un giocatore; con dati reali dipende dal ricalcolo del worker.
+- I report PDF di giocatori con dati incompleti (nessun Livello, nessuna lente) e di
+  giocatori con più stagioni, sui dati reali.
+- Le modifiche alla forza delle leghe: effetto sui punteggi dopo il calcolo.
+- L'immagine Docker con le librerie di sistema di WeasyPrint (vedi sotto).

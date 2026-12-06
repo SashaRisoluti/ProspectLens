@@ -1,10 +1,10 @@
 "use client";
 
-import { Database, GitCompareArrows, HelpCircle, List, LogOut, Search } from "lucide-react";
+import { Bell, Bookmark, Database, GitCompareArrows, HelpCircle, List, LogOut, Search, Settings } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 
 import { api } from "@/lib/api";
 import { cn } from "@/lib/utils";
@@ -17,8 +17,11 @@ import { useTour } from "./tour";
 const NAV = [
   { href: "/", key: "search", icon: Search },
   { href: "/shortlist", key: "shortlists", icon: List },
+  { href: "/ricerche", key: "saved", icon: Bookmark },
+  { href: "/avvisi", key: "alerts", icon: Bell },
   { href: "/confronto", key: "compare", icon: GitCompareArrows },
   { href: "/glossario", key: "glossary", icon: HelpCircle },
+  { href: "/admin", key: "admin", icon: Settings, admin: true },
 ] as const;
 
 function Header() {
@@ -29,6 +32,10 @@ function Header() {
   const dark = usePref("pl-theme") === "dark";
   const compact = usePref("pl-density") === "compact";
   const tour = useTour();
+  const [unread, setUnread] = useState(0);
+  useEffect(() => {
+    void api.GET("/api/alerts/unread-count").then((r) => setUnread(r.data?.unread ?? 0));
+  }, [path]);
   return (
     <header className="border-b border-border bg-surface">
       <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3">
@@ -36,7 +43,7 @@ function Header() {
           ProspectLens
         </Link>
         <nav aria-label={t("main")} id="tour-nav" className="flex flex-wrap gap-1">
-          {NAV.map(({ href, key, icon: Icon }) => {
+          {NAV.filter((n) => !("admin" in n) || me.role !== "scout").map(({ href, key, icon: Icon }) => {
             const active = href === "/" ? path === "/" || path.startsWith("/cerca") : path.startsWith(href);
             return (
               <Link
@@ -50,6 +57,12 @@ function Header() {
               >
                 <Icon aria-hidden className="h-4 w-4" />
                 {t(key)}
+                {key === "alerts" && unread > 0 && (
+                  <span className="rounded-full bg-accent px-1.5 text-xs font-semibold text-accent-fg">
+                    {unread}
+                    <span className="sr-only"> {t("unread")}</span>
+                  </span>
+                )}
               </Link>
             );
           })}

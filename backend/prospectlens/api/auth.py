@@ -200,6 +200,22 @@ def create_user(body: UserIn, admin: OrgAdmin, db: DB) -> UserOut:
     return _user_out(user)
 
 
+class PasswordIn(BaseModel):
+    password: str = Field(min_length=12, max_length=256, description="almeno 12 caratteri")
+
+
+@users_router.post("/{user_id}/password", status_code=status.HTTP_204_NO_CONTENT)
+def reset_password(user_id: int, body: PasswordIn, admin: OrgAdmin, db: DB) -> None:
+    """Nuova password scelta dall'amministratore (senza email: lo comunica lui). Chiude le
+    sessioni aperte dell'utente."""
+    user = db.get(m.AppUser, user_id)
+    if user is None or user.organization_id != admin.organization_id:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Utente non trovato.")
+    user.password_hash = hash_password(body.password)
+    db.execute(delete(m.UserSession).where(m.UserSession.user_id == user.id))
+    db.commit()
+
+
 class UserPatch(BaseModel):
     is_active: bool | None = None
     role: Literal["org_admin", "scout"] | None = None

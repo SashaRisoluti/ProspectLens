@@ -225,3 +225,131 @@ def test_config(ids: dict[str, int]) -> None:
     assert cfg["glossary"] and cfg["competitions"] and cfg["seasons"]
     assert cfg["data_mode"] == "demo" and cfg["data_sources"] == ["mock"]
     assert "FB" in cfg["positions"]
+
+
+# --------------------------------------------------------------------------- fase 7
+
+
+def _db() -> Session:
+    return Session(create_engine(TEST_DB or ""))
+
+
+def test_saved_searches_and_alerts(ids: dict[str, int], cfg: SportConfig) -> None:
+    from prospectlens.pipeline.alerts import TOP_N, generate_alerts
+
+    scout, admin_b = _client("scout_a"), _client("admin_b")
+    body = {"name": "Difensori in crescita", "params": {"goal": "growth", "macro": ["DF"]}}
+    saved = scout.post("/api/saved-searches", json=body).json()
+    assert saved["params"]["goal"] == "growth" and saved["params"]["macro"] == ["DF"]
+    assert saved["unread"] == 0  # la prima esecuzione è la base di partenza
+
+    with _db() as db:
+        baseline = list(db.scalars(select(m.Alert).where(m.Alert.saved_search_id == saved["id"])))
+        assert 0 < len(baseline) <= TOP_N and all(a.read_at is not None for a in baseline)
+        gone = baseline[0]  # come se questo giocatore fosse appena entrato nei primi risultati
+        pid = gone.player_id
+        db.delete(gone)
+        db.commit()
+        assert generate_alerts(db, cfg) == 1
+        assert generate_alerts(db, cfg) == 0  # nessun doppione
+
+    assert scout.get("/api/alerts/unread-count").json() == {"unread": 1}
+    [alert] = scout.get("/api/alerts", params={"unread": True}).json()
+    assert alert["player_id"] == pid and alert["saved_search_name"] == "Difensori in crescita"
+    assert [
+        s["unread"] for s in scout.get("/api/saved-searches").json() if s["id"] == saved["id"]
+    ] == [1]
+
+    # un altro club non vede né la ricerca né gli avvisi, e non può toccarli
+    assert saved["id"] not in [s["id"] for s in admin_b.get("/api/saved-searches").json()]
+    assert admin_b.get("/api/alerts").json() == []
+    assert admin_b.post(f"/api/alerts/{alert['id']}/read").status_code == 404
+    assert admin_b.delete(f"/api/saved-searches/{saved['id']}").status_code == 404
+
+    assert scout.post(f"/api/alerts/{alert['id']}/read").status_code == 204
+    assert scout.get("/api/alerts/unread-count").json() == {"unread": 0}
+    assert scout.delete(f"/api/saved-searches/{saved['id']}").status_code == 204
+    assert scout.get("/api/alerts").json() == []  # gli avvisi seguono la ricerca eliminata
+
+
+def test_saved_search_validation(ids: dict[str, int]) -> None:
+    c = _client("scout_a")
+    bad = {"name": "x", "params": {"goal": "custom", "w_growth": 50}}  # pesi non a 100
+    assert c.post("/api/saved-searches", json=bad).status_code == 201  # si salva comunque
+    assert c.post("/api/saved-searches", json={"name": "", "params": {}}).status_code == 422
+    for s in c.get("/api/saved-searches").json():
+        c.delete(f"/api/saved-searches/{s['id']}")
+
+
+def test_admin_league_strength_and_data_status(ids: dict[str, int]) -> None:
+    scout, admin = _client("scout_a"), _client("admin_a")
+    assert scout.get("/api/admin/league-strength").status_code == 403
+    assert scout.get("/api/admin/data-status").status_code == 403
+    rows = admin.get("/api/admin/league-strength").json()
+    assert rows and {r["source"] for r in rows} == {"estimated"}
+    cid = rows[0]["competition_id"]
+    r = admin.put(f"/api/admin/league-strength/{cid}", json={"coefficient": 0.75}).json()
+    assert r["coefficient"] == 0.75 and r["source"] == "admin"
+    assert (
+        admin.put(f"/api/admin/league-strength/{cid}", json={"coefficient": 99}).status_code == 422
+    )
+    assert (
+        admin.put("/api/admin/league-strength/999999", json={"coefficient": 0}).status_code == 404
+    )
+    assert admin.delete(f"/api/admin/league-strength/{cid}").json()["source"] == "estimated"
+
+    status_rows = admin.get("/api/admin/data-status").json()
+    assert status_rows and {r["source"] for r in status_rows} == {"mock"}
+    assert all(r["matches"] > 0 and r["stat_rows"] > 0 for r in status_rows)
+
+
+def test_password_reset(ids: dict[str, int]) -> None:
+    from prospectlens.api.main import app
+
+    admin, admin_b = _client("admin_a"), _client("admin_b")
+    new = {"password": "nuova-password-lunga-1"}
+    assert (
+        admin.post(
+            f"/api/org/users/{ids['scout_a']}/password", json={"password": "corta"}
+        ).status_code
+        == 422
+    )
+    assert admin_b.post(f"/api/org/users/{ids['scout_a']}/password", json=new).status_code == 404
+    old_session = _client("scout_a")  # sessione aperta prima del reset
+    assert admin.post(f"/api/org/users/{ids['scout_a']}/password", json=new).status_code == 204
+    assert old_session.get("/api/auth/me").status_code == 401
+    anon = TestClient(app)
+    assert (
+        anon.post(
+            "/api/auth/login", json={"email": "scout_a@example.com", "password": PASSWORD}
+        ).status_code
+        == 401
+    )
+    assert (
+        anon.post("/api/auth/login", json={"email": "scout_a@example.com", **new}).status_code
+        == 200
+    )
+    assert (
+        admin.post(
+            f"/api/org/users/{ids['scout_a']}/password", json={"password": PASSWORD}
+        ).status_code
+        == 204
+    )
+
+
+def test_pdf_reports(ids: dict[str, int]) -> None:
+    try:
+        import weasyprint  # noqa: F401
+    except OSError:
+        pytest.skip("librerie di sistema di WeasyPrint non installate")
+    c = _client("scout_a")
+    r = c.get(f"/api/players/{ids['case-growth']}/report.pdf")
+    assert r.status_code == 200 and r.content.startswith(b"%PDF")
+    assert r.headers["content-disposition"].endswith('.pdf"')
+    assert c.get("/api/players/999999/report.pdf").status_code == 404
+
+    sl = c.post("/api/shortlists", json={"name": "Per il PDF"}).json()
+    c.post(f"/api/shortlists/{sl['id']}/items", json={"player_id": ids["case-growth"]})
+    assert c.get(f"/api/shortlists/{sl['id']}/report.pdf").content.startswith(b"%PDF")
+    assert _client("admin_b").get(f"/api/shortlists/{sl['id']}/report.pdf").status_code == 404
+    c.delete(f"/api/shortlists/{sl['id']}")

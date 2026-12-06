@@ -55,6 +55,9 @@ docker compose exec api prospectlens create-user --org "US Esempio" \
 | `/api/shortlists...` | shortlist del club, voci con stato; riaggiungere una voce rimossa la ripristina |
 | `/api/players/{id}/notes`, `/api/notes/{id}` | note del club; modifica l'autore o l'amministratore |
 | `GET /api/config` | lenti, metriche, ruoli, legende e glossario dal YAML; competizioni e stagioni |
+| `/api/saved-searches`, `/api/alerts...` | ricerche salvate; avvisi sui nuovi ingressi nei primi 50 risultati, con contatore dei non letti |
+| `GET /api/players/{id}/report.pdf`, `/api/shortlists/{id}/report.pdf` | report PDF del profilo e della shortlist |
+| `/api/admin/league-strength`, `/api/admin/data-status`, `POST /api/org/users/{id}/password` | amministratore: forza delle leghe, stato dei dati, reset password |
 
 Shortlist e note sono visibili solo al club che le ha create. `COOKIE_SECURE=true` in
 produzione (HTTPS).

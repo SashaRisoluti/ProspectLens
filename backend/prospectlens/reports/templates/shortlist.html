@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block body %}
+<h1>{{ sl.name }}</h1>
+<div class="muted">{{ sl.entries|length }} giocatori</div>
+<table style="margin-top: 10pt">
+  <tr><th>Giocatore</th><th>Squadra</th><th>Età</th><th>Livello</th>
+    {% for g in goals %}<th>{{ g.letter }}</th>{% endfor %}<th>Stato</th></tr>
+  {% for e in sl.entries %}{% set p = e.player %}
+  <tr><td><b>{{ p.name if p else "#" ~ e.player_id }}</b></td>
+    <td>{{ p.team_name or "—" if p else "—" }}</td>
+    <td>{{ p.age|int if p and p.age is not none else "—" }}</td>
+    <td>{{ "%+.2f"|format(p.level) if p and p.level is not none else "—" }}</td>
+    {% for g in goals %}<td>{% if p and p.lenses[g.code].score is not none %}{{ p.lenses[g.code].score|round|int }}{% else %}<span class="na">n.d.</span>{% endif %}</td>{% endfor %}
+    <td class="small">{{ {"to_watch": "da vedere", "watched": "visto", "negotiating": "in trattativa", "discarded": "scartato"}[e.status] }}</td></tr>
+  {% endfor %}
+</table>
+<div class="muted small" style="margin-top: 8pt">Colonne A-D: punteggi delle lenti (0-100, percentile nel ruolo e nella stagione).
+ {% for g in goals %}{{ g.letter }} = {{ g.name_it }}{{ ", " if not loop.last }}{% endfor %}.
+ Affidabilità: {% for k, v in rel.items() %}{{ v.name_it|lower }}{{ ", " if not loop.last }}{% endfor %}, come da legenda dell'applicazione.</div>
+{% endblock %}

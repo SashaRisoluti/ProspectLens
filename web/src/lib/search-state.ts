@@ -109,3 +109,33 @@ export function rebalance(
   }
   return out;
 }
+
+/** Parametri di una ricerca salvata: lente, pesi e filtri, senza ordinamento né pagina. */
+export function toParams(s: SearchState): Record<string, unknown> {
+  const p: Record<string, unknown> = { goal: s.goal };
+  if (s.goal === "custom") Object.assign(p, { w_growth: s.w_growth, w_impact: s.w_impact, w_longevity: s.w_longevity });
+  if (s.season) p.season = s.season;
+  if (s.macro.length) p.macro = s.macro;
+  if (s.position.length) p.position = s.position;
+  if (s.age_min != null) p.age_min = s.age_min;
+  if (s.age_max != null) p.age_max = s.age_max;
+  if (s.competition_id.length) p.competition_id = s.competition_id;
+  if (s.competition_level.length) p.competition_level = s.competition_level;
+  if (s.min_minutes) p.min_minutes = s.min_minutes;
+  if (s.min_reliability !== "low") p.min_reliability = s.min_reliability;
+  if (s.eu != null) p.eu = s.eu;
+  if (s.nationality) p.nationality = s.nationality;
+  if (s.q) p.q = s.q;
+  return p;
+}
+
+/** Query string per riaprire una ricerca salvata nella pagina dei risultati. */
+export function paramsToQuery(params: Record<string, unknown>): string {
+  const q = new URLSearchParams();
+  for (const [k, v] of Object.entries(params)) {
+    if (v == null) continue;
+    if (Array.isArray(v)) v.forEach((x) => q.append(k, String(x)));
+    else q.set(k, String(v));
+  }
+  return q.toString();
+}

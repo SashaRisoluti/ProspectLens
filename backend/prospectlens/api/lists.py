@@ -9,8 +9,9 @@ from pydantic import BaseModel, Field
 from sqlalchemy import func, select
 
 from prospectlens.api.deps import DB, User
-from prospectlens.api.players import PlayerRow, _row, ps
+from prospectlens.api.players import PlayerRow, _row
 from prospectlens.db import models as m
+from prospectlens.search import ps
 
 router = APIRouter(prefix="/api", tags=["shortlist e note"])
 

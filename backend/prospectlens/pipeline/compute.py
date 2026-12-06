@@ -28,6 +28,7 @@ from prospectlens.engine.impact import REQUIRED, impact_by_team
 from prospectlens.engine.jump import jump_lens, loan_flags
 from prospectlens.engine.lenses import growth_lens, longevity_lens
 from prospectlens.engine.promotion import promotion_scores
+from prospectlens.pipeline.alerts import generate_alerts
 
 log = logging.getLogger(__name__)
 ENGINE_VERSION = "engine-0.1"
@@ -606,3 +607,4 @@ def _persist(
     session.commit()
     session.execute(text("REFRESH MATERIALIZED VIEW CONCURRENTLY player_search"))
     session.commit()
+    generate_alerts(session, cfg)

@@ -8,9 +8,9 @@ from pydantic import BaseModel
 from sqlalchemy import select
 
 from prospectlens.api.deps import DB, Cfg, User
-from prospectlens.api.players import ps
 from prospectlens.config import AgeConfig, Goal, HelpText, Metric, NamedCode, Roles
 from prospectlens.db import models as m
+from prospectlens.search import ps
 
 router = APIRouter(prefix="/api", tags=["configurazione"])
 

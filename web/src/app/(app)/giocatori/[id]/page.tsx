@@ -1,6 +1,6 @@
 "use client";
 
-import { GitCompareArrows, Trash2 } from "lucide-react";
+import { FileDown, GitCompareArrows, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useTranslations } from "next-intl";
@@ -227,6 +227,14 @@ export default function ProfilePage() {
             </Field>
           )}
           <AddToShortlist playerId={data.player_id} name={data.name} />
+          <a
+            href={`/api/players/${data.player_id}/report.pdf${season ? `?season=${encodeURIComponent(season.row.season_label)}` : ""}`}
+            download
+            className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-border bg-surface px-4 text-sm font-medium hover:bg-surface-2"
+          >
+            <FileDown aria-hidden className="h-4 w-4" />
+            {t("pdf")}
+          </a>
           <Link href={`/confronto?ids=${data.player_id}`} className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-border bg-surface px-4 text-sm font-medium hover:bg-surface-2">
             <GitCompareArrows aria-hidden className="h-4 w-4" />
             {t("compare")}

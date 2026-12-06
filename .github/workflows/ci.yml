@@ -29,6 +29,9 @@ jobs:
       - uses: astral-sh/setup-uv@v6
         with:
           version: "0.13.9"
+      - name: Librerie di sistema per i PDF (WeasyPrint)
+        working-directory: .
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libpango-1.0-0 libpangoft2-1.0-0 fonts-dejavu-core
       - run: uv sync --frozen
       - name: Lint e formattazione
         run: uv run ruff check . ../scripts && uv run ruff format --check . ../scripts
@@ -89,6 +92,8 @@ jobs:
           node-version: 22
           cache: npm
           cache-dependency-path: web/package-lock.json
+      - name: Librerie di sistema per i PDF (WeasyPrint)
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libpango-1.0-0 libpangoft2-1.0-0 fonts-dejavu-core
       - name: API con dati mock
         working-directory: backend
         run: |

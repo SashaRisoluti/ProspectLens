@@ -16,7 +16,11 @@
     "data_demo": "Dati demo",
     "data_demo_hint": "Dati di prova generati: servono a provare la piattaforma, non sono giocatori veri.",
     "data_real": "Dati reali · {sources}",
-    "data_real_hint": "Dati del fornitore, solo per uso interno del club: non mostrarli a terzi."
+    "data_real_hint": "Dati del fornitore, solo per uso interno del club: non mostrarli a terzi.",
+    "saved": "Ricerche",
+    "alerts": "Avvisi",
+    "admin": "Amministrazione",
+    "unread": "non letti"
   },
   "login": {
     "title": "Accedi",
@@ -140,7 +144,8 @@
     "delete_confirm": "Eliminare «{name}» e tutti i giocatori che contiene?",
     "back": "Tutte le shortlist",
     "compare_selected": "Confronta i selezionati",
-    "select": "Seleziona {name} per il confronto"
+    "select": "Seleziona {name} per il confronto",
+    "pdf": "Scarica PDF"
   },
   "profile": {
     "lenses": "Le lenti",
@@ -172,7 +177,8 @@
       "right": "destro",
       "left": "sinistro",
       "both": "ambidestro"
-    }
+    },
+    "pdf": "Scarica PDF"
   },
   "comp": {
     "growth_vs_expected": "Crescita oltre l'atteso",
@@ -259,5 +265,70 @@
     "cancel": "Annulla",
     "save": "Salva",
     "close": "Chiudi"
+  },
+  "saved": {
+    "title": "Ricerche salvate",
+    "intro": "Una ricerca salvata ricorda lente, pesi e filtri. Dopo ogni aggiornamento dei dati ti avvisiamo quando un giocatore entra tra i primi 50 risultati.",
+    "empty": "Nessuna ricerca salvata. Dalla pagina dei risultati premi «Salva ricerca».",
+    "save": "Salva ricerca",
+    "save_confirm": "Salva",
+    "name": "Nome della ricerca",
+    "saved": "Ricerca «{name}» salvata. Gli avvisi partono dal prossimo aggiornamento.",
+    "error": "Non sono riuscito a salvare la ricerca.",
+    "custom": "Personalizzata",
+    "unread": "{n, plural, one {1 nuovo} other {# nuovi}}",
+    "delete": "Elimina la ricerca {name}",
+    "delete_confirm": "Eliminare «{name}» e i suoi avvisi?"
+  },
+  "alerts": {
+    "title": "Avvisi",
+    "read_all": "Segna tutti come letti",
+    "intro": "Giocatori entrati tra i primi 50 risultati di una ricerca salvata dopo l'ultimo aggiornamento dei dati.",
+    "empty": "Nessun avviso. Salva una ricerca: i nuovi ingressi compariranno qui dopo il prossimo aggiornamento.",
+    "entered": "È entrato in «{search}» ({season})",
+    "new": "Nuovo"
+  },
+  "admin": {
+    "title": "Amministrazione",
+    "forbidden": "Serve il ruolo di amministratore.",
+    "error": "Operazione non riuscita.",
+    "users": "Utenti del club",
+    "users_help": "Crea gli utenti con una password di almeno 12 caratteri e comunicala di persona: non c'è l'invio di email. Reimpostare la password chiude le sessioni aperte dell'utente.",
+    "name": "Nome e cognome",
+    "password": "Password",
+    "role": "Ruolo",
+    "scout": "Osservatore",
+    "org_admin": "Amministratore",
+    "create": "Crea utente",
+    "status": "Stato",
+    "active": "Attivo",
+    "inactive": "Disattivato",
+    "actions": "Azioni",
+    "reset_password": "Reimposta password",
+    "new_password": "Nuova password di {name}",
+    "save": "Salva",
+    "password_done": "Password di {name} aggiornata.",
+    "deactivate": "Disattiva",
+    "activate": "Riattiva",
+    "league_strength": "Forza delle leghe",
+    "league_strength_help": "Quanto è difficile ogni competizione, in unità di Livello (0 = Serie B). Un valore fissato qui non viene più ricalcolato; vale dal prossimo aggiornamento dei dati.",
+    "competition": "Competizione",
+    "default": "Predefinito",
+    "movers": "Passaggi osservati",
+    "coefficient": "Coefficiente",
+    "source": "Origine",
+    "fixed": "Fissato",
+    "estimated": "Stimato",
+    "fix": "Fissa",
+    "release": "Torna alla stima",
+    "effective_next": "Vale dal prossimo aggiornamento dei dati.",
+    "data_status": "Stato dei dati",
+    "data_status_help": "Per ogni competizione e stagione: fonte, data dell'import e righe presenti. «Nessuna» presenze significa che il dettaglio partite non c'è: la lente B non è calcolabile.",
+    "season": "Stagione",
+    "imported": "Importato",
+    "matches": "Partite",
+    "stat_rows": "Statistiche",
+    "appearances": "Presenze",
+    "none": "nessuna"
   }
 }

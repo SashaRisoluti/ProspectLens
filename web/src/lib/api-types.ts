@@ -4,6 +4,135 @@
  */
 
 export interface paths {
+    "/api/admin/data-status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Data Status
+         * @description Per competizione e stagione: fonte, data dell'import e quante righe ci sono.
+         */
+        get: operations["data_status_api_admin_data_status_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/league-strength": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** League Strength */
+        get: operations["league_strength_api_admin_league_strength_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/league-strength/{competition_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set League Strength
+         * @description Fissa il coefficiente: la pipeline non lo ricalcola più. Vale dal prossimo calcolo.
+         */
+        put: operations["set_league_strength_api_admin_league_strength__competition_id__put"];
+        post?: never;
+        /**
+         * Release League Strength
+         * @description Torna alla stima della pipeline (al prossimo calcolo).
+         */
+        delete: operations["release_league_strength_api_admin_league_strength__competition_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/alerts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Alerts */
+        get: operations["list_alerts_api_alerts_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/alerts/read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Read All */
+        post: operations["read_all_api_alerts_read_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/alerts/unread-count": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Unread Count */
+        get: operations["unread_count_api_alerts_unread_count_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/alerts/{alert_id}/read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Read One */
+        post: operations["read_one_api_alerts__alert_id__read_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/auth/login": {
         parameters: {
             query?: never;
@@ -146,6 +275,27 @@ export interface paths {
         patch: operations["update_user_api_org_users__user_id__patch"];
         trace?: never;
     };
+    "/api/org/users/{user_id}/password": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reset Password
+         * @description Nuova password scelta dall'amministratore (senza email: lo comunica lui). Chiude le
+         *     sessioni aperte dell'utente.
+         */
+        post: operations["reset_password_api_org_users__user_id__password_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/players/{player_id}": {
         parameters: {
             query?: never;
@@ -176,6 +326,58 @@ export interface paths {
         /** Create Note */
         post: operations["create_note_api_players__player_id__notes_post"];
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/players/{player_id}/report.pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Player Report */
+        get: operations["player_report_api_players__player_id__report_pdf_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/saved-searches": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Saved Searches */
+        get: operations["list_saved_searches_api_saved_searches_get"];
+        put?: never;
+        /** Create Saved Search */
+        post: operations["create_saved_search_api_saved_searches_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/saved-searches/{search_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete Saved Search */
+        delete: operations["delete_saved_search_api_saved_searches__search_id__delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -274,6 +476,23 @@ export interface paths {
         patch: operations["update_item_api_shortlists__shortlist_id__items__player_id__patch"];
         trace?: never;
     };
+    "/api/shortlists/{shortlist_id}/report.pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Shortlist Report */
+        get: operations["shortlist_report_api_shortlists__shortlist_id__report_pdf_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/healthz": {
         parameters: {
             query?: never;
@@ -306,6 +525,33 @@ export interface components {
             max_search_age_by_goal: {
                 [key: string]: number;
             };
+        };
+        /** AlertOut */
+        AlertOut: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Id */
+            id: number;
+            /** Player Id */
+            player_id: number;
+            /** Player Name */
+            player_name: string;
+            /** Read */
+            read: boolean;
+            /** Saved Search Id */
+            saved_search_id: number;
+            /** Saved Search Name */
+            saved_search_name: string;
+            /** Season Label */
+            season_label: string;
+        };
+        /** CoefficientIn */
+        CoefficientIn: {
+            /** Coefficient */
+            coefficient: number;
         };
         /** CompetitionOut */
         CompetitionOut: {
@@ -348,6 +594,30 @@ export interface components {
             /** Seasons */
             seasons: string[];
             sport: components["schemas"]["NamedCode"];
+        };
+        /** DataStatusRow */
+        DataStatusRow: {
+            /** Appearances */
+            appearances: number;
+            /** Competition */
+            competition: string;
+            /** Data Types */
+            data_types: string[];
+            /**
+             * Fetched At
+             * Format: date-time
+             */
+            fetched_at: string;
+            /** Group Code */
+            group_code: string | null;
+            /** Matches */
+            matches: number;
+            /** Season */
+            season: string;
+            /** Source */
+            source: string;
+            /** Stat Rows */
+            stat_rows: number;
         };
         /** Goal */
         Goal: {
@@ -421,6 +691,25 @@ export interface components {
              * @enum {string}
              */
             status: "to_watch" | "watched" | "negotiating" | "discarded";
+        };
+        /** LeagueStrengthOut */
+        LeagueStrengthOut: {
+            /** Coefficient */
+            coefficient: number;
+            /** Competition Id */
+            competition_id: number;
+            /** Default Coefficient */
+            default_coefficient: number;
+            /** Group Code */
+            group_code: string | null;
+            /** Level */
+            level: number;
+            /** N Movers */
+            n_movers: number;
+            /** Name */
+            name: string;
+            /** Source */
+            source: string;
         };
         /** LensScore */
         LensScore: {
@@ -546,6 +835,14 @@ export interface components {
              */
             updated_at: string;
         };
+        /** PasswordIn */
+        PasswordIn: {
+            /**
+             * Password
+             * @description almeno 12 caratteri
+             */
+            password: string;
+        };
         /** PlayerRow */
         PlayerRow: {
             /** Age */
@@ -627,6 +924,30 @@ export interface components {
             /** Specific */
             specific: components["schemas"]["SpecificRole"][];
         };
+        /** SavedSearchIn */
+        SavedSearchIn: {
+            /** Name */
+            name: string;
+            params: components["schemas"]["SearchParams"];
+        };
+        /** SavedSearchOut */
+        SavedSearchOut: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Id */
+            id: number;
+            /** Name */
+            name: string;
+            /** Params */
+            params: {
+                [key: string]: unknown;
+            };
+            /** Unread */
+            unread: number;
+        };
         /** SearchOut */
         SearchOut: {
             /** Goal */
@@ -645,6 +966,100 @@ export interface components {
             weights: {
                 [key: string]: number;
             } | null;
+        };
+        /** SearchParams */
+        SearchParams: {
+            /**
+             * Age Max
+             * @description vuoto = tetto della lente
+             */
+            age_max?: number | null;
+            /** Age Min */
+            age_min?: number | null;
+            /**
+             * Competition Id
+             * @default []
+             */
+            competition_id: number[];
+            /**
+             * Competition Level
+             * @default []
+             */
+            competition_level: number[];
+            /** Eu */
+            eu?: boolean | null;
+            /**
+             * Goal
+             * @default growth
+             * @enum {string}
+             */
+            goal: "growth" | "impact" | "longevity" | "jump" | "custom";
+            /**
+             * Macro
+             * @default []
+             */
+            macro: string[];
+            /**
+             * Min Minutes
+             * @default 0
+             */
+            min_minutes: number;
+            /**
+             * Min Reliability
+             * @default low
+             * @enum {string}
+             */
+            min_reliability: "low" | "medium" | "high";
+            /** Nationality */
+            nationality?: string | null;
+            /**
+             * Order
+             * @default desc
+             * @enum {string}
+             */
+            order: "asc" | "desc";
+            /**
+             * Page
+             * @default 1
+             */
+            page: number;
+            /**
+             * Page Size
+             * @default 25
+             */
+            page_size: number;
+            /**
+             * Position
+             * @default []
+             */
+            position: string[];
+            /** Q */
+            q?: string | null;
+            /**
+             * Season
+             * @description es. 2024-25; vuoto = l'ultima
+             */
+            season?: string | null;
+            /**
+             * Sort
+             * @default score
+             */
+            sort: string;
+            /**
+             * W Growth
+             * @default 0
+             */
+            w_growth: number;
+            /**
+             * W Impact
+             * @default 0
+             */
+            w_impact: number;
+            /**
+             * W Longevity
+             * @default 0
+             */
+            w_longevity: number;
         };
         /** SeasonDetail */
         SeasonDetail: {
@@ -783,6 +1198,213 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    data_status_api_admin_data_status_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DataStatusRow"][];
+                };
+            };
+        };
+    };
+    league_strength_api_admin_league_strength_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LeagueStrengthOut"][];
+                };
+            };
+        };
+    };
+    set_league_strength_api_admin_league_strength__competition_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                competition_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CoefficientIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LeagueStrengthOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    release_league_strength_api_admin_league_strength__competition_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                competition_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LeagueStrengthOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_alerts_api_alerts_get: {
+        parameters: {
+            query?: {
+                unread?: boolean;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AlertOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_all_api_alerts_read_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    unread_count_api_alerts_unread_count_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: number;
+                    };
+                };
+            };
+        };
+    };
+    read_one_api_alerts__alert_id__read_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                alert_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     login_api_auth_login_post: {
         parameters: {
             query?: never;
@@ -1091,6 +1713,39 @@ export interface operations {
             };
         };
     };
+    reset_password_api_org_users__user_id__password_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PasswordIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     profile_api_players__player_id__get: {
         parameters: {
             query?: never;
@@ -1188,6 +1843,121 @@ export interface operations {
             };
         };
     };
+    player_report_api_players__player_id__report_pdf_get: {
+        parameters: {
+            query?: {
+                season?: string | null;
+            };
+            header?: never;
+            path: {
+                player_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_saved_searches_api_saved_searches_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SavedSearchOut"][];
+                };
+            };
+        };
+    };
+    create_saved_search_api_saved_searches_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SavedSearchIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SavedSearchOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_saved_search_api_saved_searches__search_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                search_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     search_api_search_get: {
         parameters: {
             query?: {
@@ -1197,13 +1967,13 @@ export interface operations {
                 w_longevity?: number;
                 /** @description es. 2024-25; vuoto = l'ultima */
                 season?: string | null;
-                macro?: string[] | null;
-                position?: string[] | null;
+                macro?: string[];
+                position?: string[];
                 age_min?: number | null;
                 /** @description vuoto = tetto della lente */
                 age_max?: number | null;
-                competition_id?: number[] | null;
-                competition_level?: number[] | null;
+                competition_id?: number[];
+                competition_level?: number[];
                 min_minutes?: number;
                 min_reliability?: "low" | "medium" | "high";
                 eu?: boolean | null;
@@ -1476,6 +2246,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ItemOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    shortlist_report_api_shortlists__shortlist_id__report_pdf_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                shortlist_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
                 };
             };
             /** @description Validation Error */

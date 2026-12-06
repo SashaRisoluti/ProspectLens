@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% macro score(l) %}{% if l.score is not none %}<b>{{ l.score|round|int }}</b>{% if l.ci_low is not none %}
+ <span class="muted small">({{ l.ci_low|round|int }}–{{ l.ci_high|round|int }})</span>{% endif %}
+{% else %}<span class="na">non disponibile</span>{% endif %}{% endmacro %}
+{% block body %}
+<h1>{{ p.name }}</h1>
+<div class="muted">{{ s.row.position }}{% if s.row.age is not none %} · {{ s.row.age|int }} anni{% endif %}
+{% if p.birth_date %} · nato il {{ p.birth_date.strftime("%d/%m/%Y") }}{% endif %}
+{% if p.nationalities %} · {{ p.nationalities|join(", ") }}{% endif %}</div>
+<div>{{ s.row.team_name or "—" }} · {{ s.row.competition_name or "—" }}{% if s.row.group_code %} girone {{ s.row.group_code }}{% endif %}
+ · stagione {{ s.row.season_label }}</div>
+
+<h2>Sintesi</h2>
+<div class="cards">
+  <div class="card"><div class="muted small">Livello</div>
+    <div class="big">{% if s.row.level is not none %}{{ "%+.2f"|format(s.row.level) }}{% else %}<span class="na">n.d.</span>{% endif %}</div>
+    <div class="small">affidabilità {{ rel[s.row.reliability].name_it|lower }}</div></div>
+  <div class="card"><div class="muted small">Indice talento</div>
+    <div class="big">{% if s.row.talent_index is not none %}{{ s.row.talent_index|round|int }}{% else %}<span class="na">n.d.</span>{% endif %}</div></div>
+  <div class="card"><div class="muted small">Minuti</div><div class="big">{{ s.row.minutes or "—" }}</div></div>
+</div>
+
+<h2>Le lenti</h2>
+<table>
+  <tr><th>Lente</th><th>Punteggio (intervallo)</th><th>Affidabilità</th><th>Perché</th></tr>
+  {% for g in goals %}{% set l = s.row.lenses[g.code] %}
+  <tr><td><b>{{ g.letter }} · {{ g.name_it }}</b></td><td>{{ score(l) }}</td>
+    <td>{% if l.score is not none %}{{ rel[l.reliability].name_it }}{% else %}—{% endif %}</td>
+    <td class="small">{% set c = s.lens_components.get(g.code, {}) %}
+      {% if l.score is none and c.get("reason") %}{{ c["reason"] }}
+      {% elif g.code == "jump" and c %}{{ c.get("verdict", "") }}{% if c.get("delta") is not none %}, scarto {{ "%+.2f"|format(c["delta"]) }}{% endif %}
+      {% elif g.code == "growth" and c.get("promotion_prob") is not none %}probabilità di salto {{ (c["promotion_prob"] * 100)|round(1) }}%
+      {% elif g.code == "longevity" and c %}stagioni sopra soglia {{ c.get("seasons_above_threshold", "—") }}, osservate {{ c.get("seasons_observed", "—") }}
+      {% elif g.code == "impact" and c.get("adjusted_impact") is not none %}impatto corretto {{ "%+.2f"|format(c["adjusted_impact"]) }}{% endif %}</td></tr>
+  {% endfor %}
+</table>
+
+<h2>Statistiche per 90 minuti</h2>
+{% set pts = [] %}{% for m, v in metrics %}{% if v %}{% set _ = pts.append((m.name_it, v.pct)) %}{% endif %}{% endfor %}
+<div style="display:flex; gap:10pt;">
+  <div style="width: 58%"><table>
+    <tr><th>Metrica</th><th>Percentile</th><th>Grezzo</th><th>Stimato</th></tr>
+    {% for m, v in metrics %}<tr><td>{{ m.name_it }}</td>
+      <td>{% if v %}<div class="bar"><i style="width: {{ v.pct }}%"></i></div> <span class="small">{{ v.pct|round|int }}</span>{% else %}<span class="na">non disponibile</span>{% endif %}</td>
+      <td>{{ "%.2f"|format(v.raw) if v else "—" }}</td><td>{{ "%.2f"|format(v.est) if v else "—" }}</td></tr>{% endfor %}
+  </table></div>
+  <div>{{ radar_svg(pts) }}<div class="muted small">Percentili nel ruolo, lega e stagione; tratteggio = mediana.</div></div>
+</div>
+<div class="muted small" style="margin-top: 8pt">Fonte {{ s.data_used.get("source", "—") }}; metriche nel Livello:
+ {% for c in s.data_used.get("level_metrics") or [] %}{{ names.get(c, c) }}{{ ", " if not loop.last }}{% else %}—{% endfor %}.</div>
+
+{% if notes %}<h2>Note del club</h2>
+<table>{% for n in notes %}<tr><td class="small muted" style="width: 22%">{{ n.author_name or "—" }}<br>{{ n.created_at.strftime("%d/%m/%Y") }}</td><td>{{ n.body }}</td></tr>{% endfor %}</table>{% endif %}
+{% endblock %}

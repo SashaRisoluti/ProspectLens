@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<style>
+  @page { size: A4; margin: 16mm 14mm 18mm;
+    @bottom-center { content: "ProspectLens · pagina " counter(page) " di " counter(pages);
+      font-size: 8pt; color: #64748b; } }
+  body { font-family: "DejaVu Sans", Arial, sans-serif; font-size: 9.5pt; color: #0f172a; }
+  h1 { font-size: 18pt; margin: 0 0 2pt; } h2 { font-size: 12pt; margin: 14pt 0 5pt; }
+  .muted { color: #475569; } .small { font-size: 8pt; }
+  table { border-collapse: collapse; width: 100%; }
+  th, td { text-align: left; padding: 3pt 5pt; border-bottom: 0.5pt solid #e2e8f0; vertical-align: top; }
+  th { font-size: 8pt; color: #475569; }
+  .cards { display: flex; gap: 6pt; } .card { border: 0.5pt solid #cbd5e1; border-radius: 4pt;
+    padding: 6pt 8pt; flex: 1; } .big { font-size: 15pt; font-weight: bold; }
+  .bar { background: #e2e8f0; height: 5pt; width: 100%; } .bar i { display: block; height: 5pt;
+    background: #2563eb; }
+  .na { color: #64748b; font-style: italic; }
+  footer.note { margin-top: 16pt; font-size: 7.5pt; color: #64748b; border-top: 0.5pt solid #cbd5e1;
+    padding-top: 5pt; }
+</style>
+</head>
+<body>{% block body %}{% endblock %}
+<footer class="note">{{ footer }} Generato il {{ generated }}.</footer>
+</body></html>
